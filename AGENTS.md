@@ -107,12 +107,16 @@ Products HQ doesn't recognise are saved on the order as `unmapped_items` and fla
 
 ### Pip's letter for the grown-ups
 
-Every main pack (Christmas and Season One months 1–12) has an A4 cover letter from Pip to the child's grown-ups: what's in the envelope, a reading tip, three questions to ask, a "Grown-up corner" with that month's supervision notes and what to keep safe, and the line "If anything goes missing along the way, email me at pip@littlelettersclub.com.au and we'll sort out a replacement." It goes on top of everything in the mailer (in the Christmas Pack, on top of the sealed gift envelope, not inside it).
+Every main pack (Christmas and Season One months 1–12) has an A4 cover letter from Pip to the child's grown-ups: what's in the envelope, a reading tip, three questions to ask, a "Grown-up corner" with that month's supervision notes and what to keep safe, and the line "If anything goes missing along the way, email me at pip@littlelettersclub.com.au and we'll sort out a replacement." It goes on top of everything in the mailer (in the Christmas Pack, on top of the sealed gift packet, not inside it).
 
 - Copy for all 13 letters is in `lib/packs/parent-letters.ts` (master copy for review: project doc `claude/parent-letters.md`). Keep the two in step.
 - The reading line follows the child's track: `parent-partnered` (6–7) or `solo-adventurer` (8–10); no track gives a neutral line.
-- Month 1 adds "P.S. {Name}'s adventure is a gift from {Gift from}" on gift plans. Month 3 adds an end-of-gift line for 3-Month Gifts. The Christmas letter mentions the voice QR when there is one, and the start month for ending A.
+- Month 1 adds "P.S. {Name}'s adventure is a gift from {Gift from}" on gift plans. Month 3 adds an end-of-gift line for 3-Month Gifts. The Christmas letter mentions the voice QR when there is one and the start month for ending A, and adds a "Try this together" decoder activity. Pip's picture sits by the sign-off: Pip in a Santa hat at Christmas; the monthly letters use `EVERYDAY_PIP` once that artwork is added to `public/brand`.
 - Preview: `/print/preview/s1-06/parent-letter?names=Charlie&track=parent-partnered` (also `&product=three-month-gift`, `&gift=0`, `&voice=1&ending=B`). The Pack library links the letters for months that aren't built yet.
+
+### Envelope stickers
+
+Every main pack also prints a sheet of decorative envelope stickers (print item `envelope-stickers`, A4 full-sheet sticker paper, 3 envelope sets per sheet, in run order). Front: "By Pip's Post" banner, a round "From {place}" badge and a paw print. Back: a round Top Secret seal with the child's name (and Explorer No. once they have one), a Lost Explorer Society stamp and a "Handle with care" strip. Circles are sized for 1", 1.5" and 2" circle punches, with 1 mm of bleed. The place, the badge centre and the strip's second line come from the pack's `stickers` field (Season One uses `stickersFor(n)` in `season-1.ts`; Christmas says "From Lantern Point · Christmas Eve"). Artwork lives in `lib/print/stickers.ts`.
 
 ### Explorer numbers
 
@@ -187,7 +191,7 @@ scripts/smoke-test.mjs  End-to-end test: run it after any change
 ## Adding a month (e.g. Season One Month 2)
 
 1. The copy for every month is in the Claude Doc "Season One: The Lost Explorer Society: Letters & Inclusions". The story bible covers the rules (Pip is a girl and uses "she"; letters say "you", never he or she; puzzles must be winnable with the Hint slip).
-2. In `lib/packs/season-1.ts`, replace that month's `placeholderMain(...)` with a full `Pack` like `month1`. Paste the letter, chapter and puzzle text into `content`, list its `items` and `pick` list, and set `ready: true`. Keep `PARENT_LETTER` first in `items` and `PARENT_PICK` in `pick`: the grown-ups letter for that month is already written in `lib/packs/parent-letters.ts`, so check it still matches what's in the envelope. Do the same for its postcard with `postcards` content, like `postcard1`.
+2. In `lib/packs/season-1.ts`, replace that month's `placeholderMain(...)` with a full `Pack` like `month1`. Paste the letter, chapter and puzzle text into `content`, list its `items` and `pick` list, and set `ready: true`. Keep `PARENT_LETTER` and `STICKERS` first in `items`, `PARENT_PICK` and `STICKER_PICK` in `pick`, and `stickers: stickersFor(n)`: the grown-ups letter for that month is already written in `lib/packs/parent-letters.ts`, so check it still matches what's in the envelope. Do the same for its postcard with `postcards` content, like `postcard1`.
 3. If the month needs a new kind of sheet (a Morse code card, a tunnel grid, an invisible-ink page), add a `PrintItemKey` in `lib/packs/types.ts`, a render function in `lib/print/render.ts` and a case in `renderItem`. Re-use the existing classes so it matches the brand.
 4. Check every sheet at `/print/preview/s1-02/<item>?names=Charlie,Wilhelmina-Rose` and look for "✓ Everything fits".
 5. Run `npm run build`, then the smoke test against a local server, then push. Vercel deploys `main` automatically.

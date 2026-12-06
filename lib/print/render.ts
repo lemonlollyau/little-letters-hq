@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { FONT_FACES, PRINT_CSS } from './styles';
 import type { Pack, PrintItemKey } from '../packs/types';
 import { getParentLetter, PARENT_SHARED } from '../packs/parent-letters';
+import { stickerPages } from './stickers';
 import type { Recipient } from '../runs';
 
 // Turns a pack + print item + list of recipients into a printable HTML document.
@@ -167,10 +168,12 @@ function parentLetter(r: Recipient | null, packKey: string) {
     `<p class="lead">${f(reading)}</p>` +
     `<div class="qtitle">${esc(L.questionsTitle ?? S.questionsTitle)}</div>` +
     `<ol class="questions">${L.questions.map((t, i) => `<li><b>${i + 1}</b><span>${f(t)}</span></li>`).join('')}</ol>` +
+    (L.activity ? `<div class="activity"><div class="qtitle">${esc(S.activityTitle)}</div><p>${f(L.activity)}</p></div>` : '') +
     `<div class="corner"><div class="ctitle">${esc(S.cornerTitle)}</div><ul>${[S.care[0], ...L.notes, ...(L.finale ? [] : S.care.slice(1))].map((t) => `<li>${f(t)}</li>`).join('')}</ul>` +
     (keep ? `<p class="keep"><b>Keep safe:</b> ${f(keep)}</p>` : '') +
     `<p class="lost">${f(L.lost ?? S.lost)}</p></div>` +
     after.map((t) => `<p class="after">${f(t)}</p>`).join('') +
+    (L.pip ? img(L.pip, 'pip') : '') +
     `<div class="signoff"><div class="hand">${esc(S.signoff)}</div><div class="hand pipname">${esc(S.name)}${img('paw.svg')}</div><div class="title">${esc(S.title)}</div><div class="contact">${esc(S.contact)}</div></div>` +
     (giftPs ? `<div class="hand ps">${f(S.giftPs)}</div>` : '') +
     `<div class="end"></div></div>` +
@@ -204,6 +207,7 @@ export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient
     case 'xmas-invitations': body = await fourUp(people, () => invitationFront(), (r) => invitationBack(r, c)); break;
     case 'letter': body = people.map((r) => monthLetter(r ?? ({} as Recipient), c)).join(''); break;
     case 'parent-letter': body = people.map((r) => parentLetter(r, pack.key)).join(''); break;
+    case 'envelope-stickers': body = stickerPages(people, pack).map((pg) => wrap('stickpage', pg)).join(''); break;
     case 'chapter': body = Array.from({ length: n }, () => journalPage({ place: c.chapterPlace, paras: c.chapter, sign: c.chapterSign, chapter: c.chapterTitle, dense: c.chapter.join(' ').length > 2400 })).join(''); break;
     case 'puzzle': body = chunk(Array.from({ length: n }), 2).map(() => wrap('pair', numberPuzzle(c) + numberPuzzle(c))).join(''); break;
     case 'codebreaker': body = chunk(Array.from({ length: n }), 4).map((g) => wrap('bookmarks', g.map(() => bookmark()).join(''))).join(''); break;

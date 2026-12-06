@@ -30,6 +30,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const PARENT_LETTER = { key: 'parent-letter' as const, title: "Pip's letter for the grown-ups (cover letter)", paper: 'A4, 80–100 gsm (plain paper keeps the pack light)', personalised: true, howTo: 'One per child. Lay it on top of everything in the mailer, printed side up, so a grown-up reads it first.' };
 const PARENT_PICK = { item: "Pip's letter for the grown-ups, on top of everything" };
 
+// Decorative envelope stickers (3 envelopes per A4 sticker sheet). See renderItem › envelope-stickers.
+const STICKERS = { key: 'envelope-stickers' as const, title: 'Envelope stickers, front and back (3 envelopes per A4)', paper: 'A4 full-sheet sticker paper (matt or gloss)', personalised: true, howTo: 'One set per envelope, in run order; the Top Secret seal carries the child\'s name. Circles fit 1", 1.5" and 2" circle punches; cut rectangles on the dashed lines. Front: banner, badge and paw on the left half, clear of the stamp corner and the address. Back: seal, Society stamp and Handle with care strip.' };
+const STICKER_PICK = { item: 'Envelope stickers: banner, badge and paw on the front; Top Secret seal, Society stamp and Handle with care on the back' };
+const STICKER_FROM = ['Lantern Point', 'Coober Pedy', 'Antarctica', 'The Amazon', 'Egypt', 'The Himalayas', 'Kyoto, Japan', 'Iceland', 'The Serengeti', 'Nazca, Peru', 'The Gobi', 'Lantern Point'];
+const stickersFor = (n: number) => ({ from: STICKER_FROM[n - 1], centre: `Chapter ${n}`, post: "Explorer's post inside · Please don't bend" });
+
 const MAIN_LABELS = [
   { key: 'address-labels' as const, title: 'Postal labels for the C4 mailer (14 per A4, 99.1 × 38.1 mm)', paper: 'A4 label sheet, 14 per sheet', personalised: true },
   { key: 'return-labels' as const, title: 'Return address labels', paper: 'A4 label sheet', personalised: false },
@@ -48,6 +54,7 @@ const month1: Pack = {
   postage: 'Large letter up to 125 g: $3.70 (125–250 g: $5.55)',
   items: [
     PARENT_LETTER,
+    STICKERS,
     { key: 'letter', title: "Pip's welcome letter", paper: 'A4, 120–160 gsm', personalised: true },
     { key: 'chapter', title: "Chapter 1: Finch's journal page", paper: 'A4, 120–160 gsm', personalised: false },
     { key: 'puzzle', title: "Puzzle: Finch's desk note, with Pip's Hint slip (2 per A4)", paper: 'A4 landscape, 120 gsm', personalised: false, howTo: 'Cut down the middle. Fold the hint strip behind the sheet.' },
@@ -65,7 +72,9 @@ const month1: Pack = {
     { item: 'Founding Explorer wooden badge', onlyFor: ['annual-explorer'], note: 'Promised on the memberships page for Annual Explorer. Decide whether Annual Gift gets one too.' },
     { item: 'Wax seal on the C4 mailer' },
     PARENT_PICK,
+    STICKER_PICK,
   ],
+  stickers: stickersFor(1),
   content: {
     letter: [
       'Dear {Name},',
@@ -156,6 +165,7 @@ function placeholderMain(m: (typeof MONTHS)[number]): Pack {
     postage: 'Large letter up to 125 g: $3.70',
     items: [
       PARENT_LETTER,
+      STICKERS,
       { key: 'letter', title: "Pip's letter", paper: 'A4', personalised: true },
       { key: 'chapter', title: `Chapter ${m.n}: Finch's journal page`, paper: 'A4', personalised: false },
       ...MAIN_LABELS,
@@ -167,7 +177,9 @@ function placeholderMain(m: (typeof MONTHS)[number]): Pack {
       { item: "Pip's Hint slip" },
       { item: 'Wax seal' },
       PARENT_PICK,
+      STICKER_PICK,
     ],
+    stickers: stickersFor(m.n),
     content: { place: m.place, chapterTitle: m.title, answer: m.answer },
   };
 }

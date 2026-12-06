@@ -163,7 +163,10 @@ for (const p of rd.body.packs) {
   const own = await get('/print/preview/s1-01/parent-letter?names=Charlie&gift=0&product=annual-explorer');
   check(gift.html.includes('a gift from Nana and Pop') && !own.html.includes('a gift from'), 'month 1 names the gift giver only on gift plans');
   const xv = await get('/print/preview/christmas-2026/parent-letter?names=Charlie&voice=1&ending=B');
-  check(xv.html.includes('QR code') && xv.html.includes('need it again'), 'Christmas grown-ups letter: voice line and no-membership wording');
+  check(xv.html.includes('QR code') && xv.html.includes('need it again') && xv.html.includes('Try this together') && xv.html.includes('santa.png') && !xv.html.includes('wooden') && !xv.html.includes('laminated') && xv.html.includes('screen-free'), 'Christmas grown-ups letter: voice line, no-membership wording, decoder activity, screen-free note, Pip');
+  const st = await get('/print/preview/s1-02/envelope-stickers?names=Charlie,Bo,Ava,Zoe');
+  check(st.status === 200 && st.html.includes('FROM COOBER PEDY') && st.html.includes('>Charlie<') && (st.html.match(/class="kit"/g) || []).length === 4 && (st.html.match(/<section class="paper/g) || []).length === 2,
+    'envelope stickers: month place, child names, 3 sets per sheet');
 }
 {
   const res = await fetch(`${BASE}/laser/run/${run.body.run.id}?zip=1`, { headers: { authorization: `Bearer ${KEY}` } });

@@ -50,7 +50,7 @@ HQ sends events to Klaviyo, and Klaviyo flows send the emails. Use the **Little 
 >
 > Pip has just posted **{{ event.pack_title }}** to {{ event.explorer_name }}{% if event.ship_to_suburb %} in {{ event.ship_to_suburb }}{% endif %}. It went out on {{ event.posted_date_text }}. {{ event.arrival_text }}
 >
-> {% if event.product == "christmas-package" %}It's sealed in its own gift envelope marked "Open on Christmas morning", ready to go under the tree.{% elif event.is_final_pack %}This is the final letter of Season One. Thank you for giving {{ event.explorer_name }} a whole year of adventures.{% else %}That's letter {{ event.packs_posted }} of {{ event.packs_total }}. {{ event.packs_remaining }} more to come.{% endif %}
+> {% if event.product == "christmas-package" %}It's in its own sealed packet marked "Open on Christmas morning", ready to go under the tree.{% elif event.is_final_pack %}This is the final letter of Season One. Thank you for giving {{ event.explorer_name }} a whole year of adventures.{% else %}That's letter {{ event.packs_posted }} of {{ event.packs_total }}. {{ event.packs_remaining }} more to come.{% endif %}
 >
 > Thank you for giving a gift that arrives in the letterbox and not on a screen.
 >

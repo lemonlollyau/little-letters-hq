@@ -78,7 +78,19 @@ body{margin:0;color:var(--dark);font:12pt/1.4 Lora,serif;background:#e8e3dc}
 .parent .signoff .title{font:700 .82em/1.3 Cormorant;letter-spacing:.35mm;text-transform:uppercase;color:var(--gi);margin-top:.5mm}
 .parent .signoff .contact{font-size:.82em;color:#7a5e52}
 .parent .ps{font-size:1.45em;margin-top:.55em;max-width:140mm}
+.parent .activity{border-left:.6mm solid var(--gold);padding:.1em 0 .1em 1em;margin:0 0 1em}
+.parent .body .activity p{margin:0}
+.parent .pip{float:right;width:40mm;height:52mm;margin:-2mm 4mm 0 4mm;object-fit:contain}
+.parent .end{clear:both}
 .parent .compassmark{position:absolute;width:6.6mm;height:6.6mm;right:14mm;bottom:12mm;opacity:.6}
+
+/* Envelope stickers: three envelope sets per A4 sticker sheet, each in a 99 mm band */
+.stickpage{width:210mm;height:297mm;background:#fff}
+.stickpage .kit{position:relative;width:210mm;height:99mm}
+.stickpage .kit+.kit{border-top:.15mm dashed #c9bba5}
+.stickpage .stk{position:absolute;display:block;overflow:visible}
+.stickpage .lab{position:absolute;font:700 7pt/1 Cormorant;letter-spacing:.3mm;text-transform:uppercase;color:#a99a86;white-space:nowrap}
+.stickpage .lab.who{font:8pt/1 Lora;letter-spacing:0;text-transform:none;color:#8a7a66}
 
 /* Finch's journal pages */
 .journal{background:radial-gradient(ellipse at 43% 46%,#fffdf7 22%,#faf5e9 67%,#ecdfc7 110%);padding:16mm 21.5mm 15mm;box-shadow:inset 0 0 8mm #a7773022}

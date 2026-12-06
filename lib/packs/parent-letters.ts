@@ -1,5 +1,5 @@
 // Pip's cover letter for the grown-ups: one A4 page that sits on top of every main pack
-// (and outside the gift envelope in the Christmas Pack), so a grown-up reads it before
+// (and outside the sealed gift packet in the Christmas Pack), so a grown-up reads it before
 // handing the envelope over. Copy master: project doc claude/parent-letters.md.
 //
 // Merge fields: {Name}, {Start month}, {Gift from}. The reading line before the questions
@@ -22,12 +22,19 @@ export type ParentLetter = {
   giftEnd?: string;             // last envelope of a 3-Month Gift
   closing?: string;             // a line just before the sign-off
   finale?: boolean;             // leaves out "clue tools come back later"
+  activity?: string;            // a "Try this together" box after the questions
+  pip?: string | null;          // Pip artwork beside the sign-off, a file in public/brand
 };
+
+// Everyday Pip (no Santa hat) for the Season One letters. Set to the file name once the
+// artwork is in public/brand (e.g. 'pip.png'); until then the monthly letters show no Pip.
+export const EVERYDAY_PIP: string | null = null;
 
 export const PARENT_SHARED = {
   band: 'For the grown-ups',
   bandSub: 'Please read before you hand over the envelope',
   greeting: "Dear {Name}'s grown-ups,",
+  activityTitle: 'Try this together',
   reading: {
     'parent-partnered': "This one's made for reading together. Read my letter and the Professor's journal page aloud, then let {Name} take the lead on the puzzle (and the glory). Afterwards, try these questions:",
     'solo-adventurer': "{Name} can read and solve this solo, but it's even better shared. Ask your explorer to read the Professor's journal page aloud to you, then try these questions:",
@@ -53,7 +60,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     kicker: 'Christmas 2026',
     bandSub: 'Please read before Christmas morning',
     intro: [
-      'Merry Christmas from Lantern Point! The sealed gift envelope is for {Name} to open on Christmas morning. Inside are my letter, a page from Professor Finch\'s journal, a secret Christmas message and a wooden Society Decoder to crack it with.',
+      "Merry Christmas from Lantern Point! The sealed packet is for {Name} to open on Christmas morning. Inside are my letter, a page from Professor Finch's journal, a secret Christmas message, a Society Decoder to crack it with, and a personalised ornament for {Name}'s tree.",
     ],
     voiceLine: "There's a QR code on {Name}'s invitation card too. Scan it with your phone and you'll both hear a message from me.",
     reading: "On Christmas morning, read my letter and the Professor's journal page aloud together, then hand {Name} the decoder. Afterwards, try these questions:",
@@ -61,15 +68,19 @@ export const PARENT_LETTERS: ParentLetter[] = [
     questions: [
       'What three things does the Keeper do every Christmas Eve? What would your three be?',
       'Why do you think the Great Ledger wrote your name?',
-      'Who would you send a secret message to, and what would it say?',
+      'If you could explore anywhere in the world, where would you go first?',
     ],
+    activity: "Ask {Name} to use the decoder to write a secret message for you, or for someone else in the family. Turn Pip's paw to the P, write the message in code, then hand over the decoder and see if you can crack it!",
     notes: [
-      "The decoder's two wooden discs are joined by a small brass split pin. Please check the pin is folded flat, and keep the decoder away from babies and toddlers.",
+      "Little Letters is a screen-free adventure. Now and then a clue may come as a voice message from me, which will need a grown-up's help (and phone) to play.",
+      "The decoder's two card wheels are joined by a small brass split pin. Please check the pin's legs are folded flat, and keep the decoder away from babies and toddlers.",
     ],
+    pip: 'santa.png',
     keep: "the decoder. It cracks the first code of {Name}'s adventure, which arrives in {Start month}.",
     keepNoStart: 'the decoder. Explorers often find they need it again.',
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-01',
     kicker: 'Chapter 1 · Lantern Point',
     intro: [
@@ -82,11 +93,13 @@ export const PARENT_LETTERS: ParentLetter[] = [
       'Where do you think Professor Finch has gone? (Make a guess before you crack the code!)',
     ],
     notes: [
+      "Little Letters is a screen-free adventure. Now and then a clue may come as a voice message from me, which will need a grown-up's help (and phone) to play.",
       "Every puzzle has my Hint slip folded behind it. Let {Name} have a good go first, and only peek together if you're stuck.",
     ],
     keep: "the Passport, the Great Map chart, map piece 1 and the Codebreaker bookmark. They're used all year.",
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-02',
     kicker: 'Chapter 2 · Coober Pedy',
     intro: [
@@ -103,6 +116,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: 'map piece 2. It sits next to piece 1 on the Great Map.',
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-03',
     kicker: 'Chapter 3 · Antarctica',
     intro: [
@@ -120,6 +134,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     giftEnd: "This is the last envelope in {Name}'s 3-Month Gift. If {Name} would like to keep following the Professor's trail, email me and I'll explain how.",
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-04',
     kicker: 'Chapter 4 · The Amazon',
     intro: [
@@ -136,6 +151,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: 'map piece 4.',
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-05',
     kicker: 'Chapter 5 · Egypt',
     intro: [
@@ -152,6 +168,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: 'the hieroglyph alphabet and map piece 5.',
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-06',
     kicker: 'Chapter 6 · The Himalayas',
     intro: [
@@ -170,6 +187,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: "the magpie's note. It matters later.",
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-07',
     kicker: 'Chapter 7 · Kyoto, Japan',
     intro: [
@@ -186,6 +204,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: 'the postcard from Iceland, arriving in about two weeks. It hides a message that can only be read next month.',
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-08',
     kicker: 'Chapter 8 · Iceland',
     intro: [
@@ -203,6 +222,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: "the pen. It's needed right up to the final chapter.",
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-09',
     kicker: 'Chapter 9 · The Serengeti',
     intro: [
@@ -219,6 +239,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: 'the purple light, the Great Map and every map piece so far.',
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-10',
     kicker: 'Chapter 10 · Nazca, Peru',
     intro: [
@@ -235,6 +256,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     keep: "the tracing paper. Store it flat with the Great Map: it's essential for the final chapter, along with the purple light.",
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-11',
     kicker: 'Chapter 11 · The Gobi Desert',
     intro: [
@@ -253,6 +275,7 @@ export const PARENT_LETTERS: ParentLetter[] = [
     lost: "If anything is missing, email me at pip@littlelettersclub.com.au straight away and we'll replace it in time for the finale.",
   },
   {
+    pip: EVERYDAY_PIP,
     pack: 's1-12',
     kicker: 'Chapter 12 · The Finale',
     intro: [

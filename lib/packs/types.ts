@@ -9,6 +9,7 @@ export type PrintItemKey =
   | 'letter' | 'chapter' | 'puzzle' | 'codebreaker' | 'membership-cards' | 'passport-id'
   | 'postcards'
   | 'parent-letter'
+  | 'envelope-stickers'
   | 'address-labels' | 'return-labels';
 
 export type PrintItem = {
@@ -48,7 +49,12 @@ export type Pack = {
   pick: PickItem[];
   laser?: LaserItem[];
   content?: Record<string, any>;
+  stickers?: EnvelopeStickers; // wording for the envelope sticker sheet
 };
+
+// Envelope stickers: "FROM {from}" round badge with {centre} in the middle, and a line on the
+// "Handle with care" strip. Same artwork every month otherwise.
+export type EnvelopeStickers = { from: string; centre: string; post: string };
 
 export type Series = {
   key: string;
