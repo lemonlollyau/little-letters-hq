@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { dbKind } from '@/lib/db';
 import { PRODUCT_RULES } from '@/lib/products';
+import KlaviyoTest from '@/components/KlaviyoTest';
 
 const has = (k: string) => !!process.env[k];
 
@@ -20,6 +21,9 @@ export default async function Settings() {
       <table><thead><tr><th>Piece</th><th>Status</th><th>How to fix</th></tr></thead><tbody>
         {checks.map((c) => <tr key={c.k}><td>{c.k}</td><td>{c.ok ? <span className="pill active">ok</span> : <span className="pill warn">to do</span>} <span className="small muted">{c.v}</span></td><td className="small">{c.ok ? '' : c.fix}</td></tr>)}
       </tbody></table>
+
+      <h2>Klaviyo test</h2>
+      <div className="panel"><KlaviyoTest /></div>
 
       <h2>For AI agents</h2>
       <div className="panel">

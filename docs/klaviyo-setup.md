@@ -10,7 +10,7 @@ HQ sends events to Klaviyo, and Klaviyo flows send the emails. Use the **Little 
    - **Profiles:** Full access (write)
    - Leave everything else as No access.
 3. Paste the key into Vercel: **Project › Settings › Environment Variables › `KLAVIYO_PRIVATE_KEY`**. Then redeploy.
-4. Test it: post one envelope in HQ. The metric **Pack Posted** appears in **Analytics › Metrics** within a minute.
+4. Test it: in **HQ › Setup & API › Klaviyo test**, send test events to your own email. The metrics **Pack Posted** and **Explorer Details Received** appear in **Analytics › Metrics** within a minute, so you can build the flows below before any real envelope is posted. Test events have `is_test` set to true; add a flow filter `is_test is not true` once you're done testing.
 
 ## 2. Flow: Pack Posted
 
