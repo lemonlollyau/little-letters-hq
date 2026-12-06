@@ -10,6 +10,7 @@ export type PrintItemKey =
   | 'postcards'
   | 'parent-letter'
   | 'envelope-stickers'
+  | 'great-map-chart' | 'map-pieces' | 'month-stickers' | 'founding-badge'
   | 'address-labels' | 'return-labels';
 
 export type PrintItem = {
@@ -18,6 +19,7 @@ export type PrintItem = {
   paper: string;          // what to load in the printer
   personalised: boolean;  // true = one per child with their details
   howTo?: string;         // shown above the print preview
+  onlyFor?: string[];     // product keys; only these children get it (e.g. the founding badge)
 };
 
 export type PickItem = {
@@ -28,7 +30,7 @@ export type PickItem = {
 };
 
 export type LaserItem = {
-  key: 'ornament-sheet' | 'decoder';
+  key: 'ornament-sheet' | 'decoder' | 'membership-card' | 'codebreaker';
   title: string;
   note: string;
   optional?: boolean;

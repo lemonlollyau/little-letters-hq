@@ -3,6 +3,7 @@ import { FONT_FACES, PRINT_CSS } from './styles';
 import type { Pack, PrintItemKey } from '../packs/types';
 import { getParentLetter, PARENT_SHARED } from '../packs/parent-letters';
 import { stickerPages } from './stickers';
+import { mapChart, mapPiecePages, stampStickerPages, badgePages } from './month-extras';
 import type { Recipient } from '../runs';
 
 // Turns a pack + print item + list of recipients into a printable HTML document.
@@ -193,10 +194,17 @@ export type RenderOpts = { title: string; howTo?: string; paper?: string; backHr
 
 const PAGE_SIZE: Partial<Record<PrintItemKey, string>> = {
   'xmas-puzzle': 'A4 landscape', puzzle: 'A4 landscape', 'xmas-invitations': 'A4 landscape', postcards: 'A4 landscape',
+  'map-pieces': 'A4 landscape', 'great-map-chart': 'A3 landscape',
 };
 
 export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient[], opts: RenderOpts) {
   const c = pack.content ?? {};
+  // Items for some plans only (e.g. the founding badge for Annual Explorer members).
+  const only = pack.items.find((i) => i.key === item)?.onlyFor;
+  if (only && list.length) {
+    list = list.filter((r) => only.includes(r.product_key));
+    if (!list.length) return shell(wrap('stickpage', `<div class="lab" style="left:15mm;top:20mm;font-size:12pt">Nobody in this run needs this (only for ${esc(only.join(', '))}).</div>`), 'A4', 1, opts);
+  }
   const n = Math.max(1, list.length);
   const people: (Recipient | null)[] = list.length ? list : [null];
   let body = '';
@@ -208,6 +216,10 @@ export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient
     case 'letter': body = people.map((r) => monthLetter(r ?? ({} as Recipient), c)).join(''); break;
     case 'parent-letter': body = people.map((r) => parentLetter(r, pack.key)).join(''); break;
     case 'envelope-stickers': body = stickerPages(people, pack).map((pg) => wrap('stickpage', pg)).join(''); break;
+    case 'great-map-chart': body = people.map((r) => wrap('chartpage', mapChart(r))).join(''); break;
+    case 'map-pieces': body = mapPiecePages((c.mapPieces ?? []).flatMap((p: number) => Array.from({ length: n }, () => p))).map((pg) => wrap('piecepage', pg)).join(''); break;
+    case 'month-stickers': body = stampStickerPages(c.stamp, n).map((pg) => wrap('stickpage', pg)).join(''); break;
+    case 'founding-badge': body = badgePages(people).map((pg) => wrap('stickpage', pg)).join(''); break;
     case 'chapter': body = Array.from({ length: n }, () => journalPage({ place: c.chapterPlace, paras: c.chapter, sign: c.chapterSign, chapter: c.chapterTitle, dense: c.chapter.join(' ').length > 2400 })).join(''); break;
     case 'puzzle': body = chunk(Array.from({ length: n }), 2).map(() => wrap('pair', numberPuzzle(c) + numberPuzzle(c))).join(''); break;
     case 'codebreaker': body = chunk(Array.from({ length: n }), 4).map((g) => wrap('bookmarks', g.map(() => bookmark()).join(''))).join(''); break;
@@ -229,7 +241,7 @@ export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient
 function shell(body: string, size: string, pages: number, o: RenderOpts) {
   const warn = (o.warnings ?? []).filter(Boolean);
   return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>${esc(o.title)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>${FONT_FACES}${PRINT_CSS}@page{size:${size};margin:0}${size === 'A4 landscape' ? '.paper{width:297mm;height:210mm}' : ''}</style></head>
+<style>${FONT_FACES}${PRINT_CSS}@page{size:${size};margin:0}${size === 'A4 landscape' ? '.paper{width:297mm;height:210mm}' : size === 'A3 landscape' ? '.paper{width:420mm;height:297mm}' : ''}</style></head>
 <body><div class="toolbar noprint"><div class="meta"><h1>${esc(o.title)}</h1>
 <div class="how">${pages} page${pages === 1 ? '' : 's'} · Paper: ${esc(o.paper ?? 'A4')} · Print at 100% scale, no margins, background graphics on, headers and footers off.${o.howTo ? ' ' + esc(o.howTo) : ''}</div>
 ${warn.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join('')}<div id="fitstatus"></div></div>

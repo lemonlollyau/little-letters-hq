@@ -36,6 +36,27 @@ const STICKER_PICK = { item: 'Envelope stickers: banner, badge and paw on the fr
 const STICKER_FROM = ['Lantern Point', 'Coober Pedy', 'Antarctica', 'The Amazon', 'Egypt', 'The Himalayas', 'Kyoto, Japan', 'Iceland', 'The Serengeti', 'Nazca, Peru', 'The Gobi', 'Lantern Point'];
 const stickersFor = (n: number) => ({ from: STICKER_FROM[n - 1], centre: `Chapter ${n}`, post: "Explorer's post inside · Please don't bend" });
 
+// Passport stamp stickers, map pieces and their print items. One stamp per month (doc: print
+// them as single stickers so they arrive month by month). Inks vary so each page looks different.
+const STAMPS: { place: string; skill: string; icon: string; ink: string }[] = [
+  { place: 'Lantern Point', skill: 'Codebreaker', icon: 'lighthouse', ink: '#8c3b2f' },
+  { place: 'Coober Pedy', skill: 'Map Reader', icon: 'mine', ink: '#a0522d' },
+  { place: 'Antarctica', skill: 'Signaller', icon: 'penguin', ink: '#2f4f7a' },
+  { place: 'The Amazon', skill: 'Nature Spotter', icon: 'tree', ink: '#4f6b3a' },
+  { place: 'Egypt', skill: 'Scribe', icon: 'pyramids', ink: '#9a6a22' },
+  { place: 'The Himalayas', skill: 'Pathfinder', icon: 'peaks', ink: '#4b5a6b' },
+  { place: 'Japan', skill: 'Paper Folder', icon: 'crane', ink: '#9b3348' },
+  { place: 'Iceland', skill: 'Secret Writer', icon: 'volcano', ink: '#3f6b6e' },
+  { place: 'The Serengeti', skill: 'Tracker', icon: 'giraffe', ink: '#6b6a2e' },
+  { place: 'Nazca', skill: 'Sky Watcher', icon: 'hummingbird', ink: '#6d4a6b' },
+  { place: 'The Gobi', skill: 'Fossil Hunter', icon: 'camel', ink: '#6b4a2f' },
+  { place: "Wren's Isle", skill: 'Full Explorer', icon: 'compass', ink: '#9a7a2e' },
+];
+const stampFor = (n: number) => ({ ...STAMPS[n - 1], chapter: `Chapter ${n}` });
+const PIECES_BY_MONTH: number[][] = [[1], [2], [3], [4], [5], [], [7], [8], [9], [6, 10], [11], [12]];
+const MAP_PIECES = (n: number) => ({ key: 'map-pieces' as const, title: `Map piece ${PIECES_BY_MONTH[n - 1].join(' and ')} (4 per A4)`, paper: 'A4 card, 300 gsm, landscape', personalised: false, howTo: 'Cut on the crop marks (each piece has 1 mm of bleed). The small number in the corner matches its space on the Great Map.' });
+const MONTH_STICKERS = (n: number) => ({ key: 'month-stickers' as const, title: `Stickers: ${STAMPS[n - 1].place} passport stamp + Lost Explorer Society (6 children per A4)`, paper: 'A4 full-sheet sticker paper', personalised: false, howTo: 'Punch with a 2" circle punch, or cut on the dashed circles. One stamp and one Society sticker per child.' });
+
 const MAIN_LABELS = [
   { key: 'address-labels' as const, title: 'Postal labels for the C4 mailer (14 per A4, 99.1 × 38.1 mm)', paper: 'A4 label sheet, 14 per sheet', personalised: true },
   { key: 'return-labels' as const, title: 'Return address labels', paper: 'A4 label sheet', personalised: false },
@@ -54,14 +75,20 @@ const month1: Pack = {
   postage: 'Large letter up to 125 g: $3.70 (125–250 g: $5.55)',
   items: [
     PARENT_LETTER,
-    STICKERS,
     { key: 'letter', title: "Pip's welcome letter", paper: 'A4, 120–160 gsm', personalised: true },
     { key: 'chapter', title: "Chapter 1: Finch's journal page", paper: 'A4, 120–160 gsm', personalised: false },
     { key: 'puzzle', title: "Puzzle: Finch's desk note, with Pip's Hint slip (2 per A4)", paper: 'A4 landscape, 120 gsm', personalised: false, howTo: 'Cut down the middle. Fold the hint strip behind the sheet.' },
-    { key: 'codebreaker', title: 'Codebreaker bookmark (4 per A4)', paper: 'A4 card, 250–300 gsm', personalised: false, howTo: 'Cut along the dashed lines. Round the corners if you like.' },
-    { key: 'membership-cards', title: 'Membership cards (10 per A4, 85 × 54 mm)', paper: 'A4 card, 300 gsm, or business-card sheets', personalised: true },
     { key: 'passport-id', title: 'Explorer Passport ID page (4 per A4, A6)', paper: 'A4, 120–160 gsm, or A4 sticker paper', personalised: true, howTo: 'Cut into A6 pages and glue or stick inside the front of each passport.' },
+    { key: 'great-map-chart', title: 'Great Map chart (A3, folded to A4)', paper: 'A3, 120–160 gsm (or a print shop)', personalised: true, howTo: 'One per child. Print at 100% on A3, then fold in half on the small marks at the top and bottom. If you only have an A4 printer, save it as a PDF and have it printed at A3.' },
+    MAP_PIECES(1),
+    MONTH_STICKERS(1),
+    STICKERS,
+    { key: 'founding-badge', title: 'Founding Explorer badge (58 mm button badge, 12 per A4)', paper: 'A4, 90–120 gsm paper for the badge maker', personalised: true, onlyFor: ['annual-explorer'], howTo: 'Only Annual Explorer members get one. Each circle is the 58 mm badge face with bleed to 62 mm: cut on the dashed 62 mm circle and press. Keep the words inside the inner gold ring, which stays flat on the badge.' },
     ...MAIN_LABELS,
+  ],
+  laser: [
+    { key: 'membership-card', title: 'Wooden membership card with each name and Explorer No. (xTool, 2–3 mm basswood)', note: 'One per child, 85 × 54 mm, laid out on a 300 × 300 mm sheet in run order. Black = engrave, red = cut. Engrave first, then cut.' },
+    { key: 'codebreaker', title: 'Wooden Codebreaker bookmark (xTool, 2 mm basswood)', note: 'Same for every child: A–Z with 1–26, 46 × 165 mm, 6 per 300 × 300 mm sheet. Black = engrave, red = cut (outline and ribbon hole).' },
   ],
   pick: [
     { item: 'Explorer Passport (A6 booklet) with the ID page inside' },
@@ -69,7 +96,9 @@ const month1: Pack = {
     { item: 'Map piece 1 (top left: coastline, Lantern Point, compass rose)' },
     { item: 'Lantern Point passport stamp sticker' },
     { item: 'Lost Explorer Society sticker' },
-    { item: 'Founding Explorer wooden badge', onlyFor: ['annual-explorer'], note: 'Promised on the memberships page for Annual Explorer. Decide whether Annual Gift gets one too.' },
+    { item: 'Wooden membership card (from the laser sheet)' },
+    { item: 'Wooden Codebreaker bookmark (from the laser sheet)' },
+    { item: 'Founding Explorer badge (58 mm button badge, printed in HQ)', onlyFor: ['annual-explorer'], note: 'Promised on the memberships page for Annual Explorer. Decide whether Annual Gift gets one too.' },
     { item: 'Wax seal on the C4 mailer' },
     PARENT_PICK,
     STICKER_PICK,
@@ -115,6 +144,8 @@ const month1: Pack = {
       hint: 'Each number is a letter. 1 is A, 2 is B. The first word starts with C!',
     },
     membershipCard: { top: 'Lost Explorer Society', line: 'Explorer {Name}', no: 'No. {Explorer No.}', foot: 'Lantern Point · Est. 1872' },
+    mapPieces: PIECES_BY_MONTH[0],
+    stamp: stampFor(1),
     passport: {
       heading: 'Explorer Passport',
       oath: 'I promise to be curious, to look closely, to be kind to every creature, and never, ever to give up.',
@@ -168,6 +199,8 @@ function placeholderMain(m: (typeof MONTHS)[number]): Pack {
       STICKERS,
       { key: 'letter', title: "Pip's letter", paper: 'A4', personalised: true },
       { key: 'chapter', title: `Chapter ${m.n}: Finch's journal page`, paper: 'A4', personalised: false },
+      ...(PIECES_BY_MONTH[m.n - 1].length ? [MAP_PIECES(m.n)] : []),
+      MONTH_STICKERS(m.n),
       ...MAIN_LABELS,
     ],
     pick: [
@@ -180,7 +213,7 @@ function placeholderMain(m: (typeof MONTHS)[number]): Pack {
       STICKER_PICK,
     ],
     stickers: stickersFor(m.n),
-    content: { place: m.place, chapterTitle: m.title, answer: m.answer },
+    content: { place: m.place, chapterTitle: m.title, answer: m.answer, mapPieces: PIECES_BY_MONTH[m.n - 1], stamp: stampFor(m.n) },
   };
 }
 

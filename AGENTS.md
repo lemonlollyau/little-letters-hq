@@ -118,6 +118,15 @@ Every main pack (Christmas and Season One months 1–12) has an A4 cover letter 
 
 Every main pack also prints a sheet of decorative envelope stickers (print item `envelope-stickers`, A4 full-sheet sticker paper, 3 envelope sets per sheet, in run order). Front: "By Pip's Post" banner, a round "From {place}" badge and a paw print. Back: a round Top Secret seal with the child's name (and Explorer No. once they have one), a Lost Explorer Society stamp and a "Handle with care" strip. Circles are sized for 1", 1.5" and 2" circle punches, with 1 mm of bleed. The place, the badge centre and the strip's second line come from the pack's `stickers` field (Season One uses `stickersFor(n)` in `season-1.ts`; Christmas says "From Lantern Point · Christmas Eve"). Artwork lives in `lib/print/stickers.ts`.
 
+### Month 1 extras: map, stickers, badge, wooden card and bookmark
+
+Everything that goes in a Month 1 envelope prints from the run page, except the A6 passport booklet itself.
+- **Great Map chart** (`great-map-chart`): A3 landscape, one per child ("Collected by Explorer {Name} · Nº {Explorer No.}"), 12 numbered 98 × 77 mm spaces and Wren's compass at each outer corner (the Month 10 overlay must use the same corner marks).
+- **Map pieces** (`map-pieces`): cut from one illustration, `lib/print/greatmap.ts`, 4 per A4 landscape with 1 mm bleed and crop marks. Each month's pieces are in `content.mapPieces` (Month 6 has none, Month 10 has 6 and 10). All 12 dotted routes meet at the sea where pieces 6, 7, 10 and 11 touch; Wren's Isle is never drawn on a piece. Preview the whole map's pieces from each month's `map-pieces` item.
+- **Passport stamp + Society sticker** (`month-stickers`): 2" circles, 6 children per A4. The month's stamp (place, skill, icon, ink) is `content.stamp` from `STAMPS` in `season-1.ts`.
+- **Founding Explorer badge** (`founding-badge`): 58 mm button-badge face with bleed to a 62 mm cut, 12 per A4, Explorer No. in the middle. `onlyFor: ['annual-explorer']`, so the sheet only includes those children (preview shows it as Annual Explorer).
+- **Laser** (`/laser/run/<run>?item=membership-card|codebreaker&pack=s1-01&sheet=1` or `&zip=1`, and `/laser/sample?item=…`): wooden membership card (85 × 54 mm, name and Explorer No.) and Codebreaker bookmark (46 × 165 mm, A–Z with 1–26). Black = engrave, red = cut. Text is converted to outlines from `lib/laser/glyphs/*.json`; rebuild those with `python3 scripts/make-glyphs.py` if the fonts change. A name with a character the lettering can't do is listed on the run page and left out of the zip.
+
 ### Explorer numbers
 
 Each child gets an Explorer No. the first time a Season One plan becomes active (001, 002…). Numbers 001–100 are the founding members. The number is printed on the Month 1 letter, membership card and passport.

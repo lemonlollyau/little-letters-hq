@@ -28,14 +28,14 @@ const guideRect = (w: number, h: number) => `<rect width="${w}" height="${h}" fi
 const guideCircle = (c: number, stroke = C.guide) => `<circle cx="${c}" cy="${c}" r="${c}" fill="none" stroke="${stroke}" stroke-width=".14" stroke-dasharray="1 .8"/>`;
 
 // Text along the top of a circle (reads clockwise) or the bottom (reads left to right, upright).
-function arcText(c: number, r: number, where: 'top' | 'bottom', text: string, attrs: string) {
+export function arcText(c: number, r: number, where: 'top' | 'bottom', text: string, attrs: string) {
   const id = `arc${++uid}`;
   const d = where === 'top' ? `M${c - r} ${c} A${r} ${r} 0 0 1 ${c + r} ${c}` : `M${c - r} ${c} A${r} ${r} 0 0 0 ${c + r} ${c}`;
   return `<defs><path id="${id}" d="${d}"/></defs><text ${attrs}><textPath href="#${id}" startOffset="50%" text-anchor="middle">${esc(text)}</textPath></text>`;
 }
 
 // Rough size so capitals in Cormorant bold fill an arc of `len` mm.
-const capsFit = (text: string, len: number, ls: number, max: number) => Math.min(max, (len / text.length - ls) / 0.68);
+export const capsFit = (text: string, len: number, ls: number, max: number) => Math.min(max, (len / text.length - ls) / 0.68);
 
 function banner(x: number, y: number) {
   const w = 95, h = 24, id = `stripe${++uid}`;

@@ -26,7 +26,7 @@ export default async function PackPage({ params, searchParams }: { params: Promi
         ))}
       </tbody></table>
       {p.laser && (
-        <div className="panel"><h3>Laser files</h3><ul className="small">{p.laser.map((l) => <li key={l.key}><b>{l.title}</b>: {l.note} {l.key === 'ornament-sheet' && <a href={`/laser/ornament?name=${encodeURIComponent(names.split(',')[0])}`} target="_blank">sample ornament</a>}{l.key === 'decoder' && <a href="/brand/society-decoder-laser.svg" target="_blank">decoder SVG</a>}</li>)}</ul></div>
+        <div className="panel"><h3>Laser files</h3><ul className="small">{p.laser.map((l) => <li key={l.key}><b>{l.title}</b>: {l.note} {l.key === 'ornament-sheet' && <a href={`/laser/ornament?name=${encodeURIComponent(names.split(',')[0])}`} target="_blank">sample ornament</a>}{l.key === 'decoder' && <a href="/brand/society-decoder-laser.svg" target="_blank">decoder SVG</a>}{l.key === 'membership-card' && <a href={`/laser/sample?item=membership-card&name=${encodeURIComponent(names.split(',')[0])}&no=007`} target="_blank">sample card</a>}{l.key === 'codebreaker' && <a href="/laser/sample?item=codebreaker" target="_blank">bookmark SVG</a>}</li>)}</ul></div>
       )}
       <div className="panel"><h3>Pick list</h3><ul>{p.pick.map((x) => <li key={x.item}>{x.item}{x.onlyFor ? <span className="muted small"> (only {x.onlyFor.join(', ')})</span> : ''}{x.note ? <span className="muted small"> · {x.note}</span> : ''}</li>)}</ul></div>
     </>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getRun } from '@/lib/runs';
 import { ornamentNameError } from '@/lib/laser';
+import { membershipCardProblem } from '@/lib/laser/month1';
 import { Pill, fmtDate } from '@/components/ui';
 import ApiButton from '@/components/ApiButton';
 import RunEnvelopes from '@/components/RunEnvelopes';
@@ -20,6 +21,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       {r.packs.map((p) => {
         const live = p.recipients.filter((x) => x.status !== 'cancelled');
         const badNames = p.pack.laser?.some((l) => l.key === 'ornament-sheet') ? live.map((x) => x.name && ornamentNameError(x.name)).filter(Boolean) : [];
+        const cardProblems = p.pack.laser?.some((l) => l.key === 'membership-card') ? live.map((x) => x.name && membershipCardProblem(x.name)).filter(Boolean) : [];
         return (
           <section key={p.key}>
             <h2>{p.pack.title} · {live.length} envelope{live.length === 1 ? '' : 's'}</h2>
@@ -41,6 +43,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                         {l.key === 'decoder' && <> · <a href="/brand/society-decoder-printable-A4.pdf" target="_blank">printable paper decoder (PDF)</a></>}
                         {l.key === 'ornament-sheet' && <><a href={`/laser/run/${id}?sheet=1&pack=${p.key}`} target="_blank">View sheet</a> · <a href={`/laser/run/${id}?zip=1&pack=${p.key}`}>Download all (zip: sheets + one per child)</a></>}
                         {l.key === 'ornament-sheet' && badNames.length > 0 && <div className="err">{badNames.join(' ')}</div>}
+                        {(l.key === 'membership-card' || l.key === 'codebreaker') && <><a href={`/laser/run/${id}?item=${l.key}&sheet=1&pack=${p.key}`} target="_blank">View sheet 1</a> · <a href={`/laser/run/${id}?item=${l.key}&zip=1&pack=${p.key}`}>Download all (zip: sheets{l.key === 'membership-card' ? ' + one per child' : ''})</a></>}
+                        {l.key === 'membership-card' && cardProblems.length > 0 && <div className="err">{cardProblems.join(' ')}</div>}
                       </li>
                     ))}
                   </ul>

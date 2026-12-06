@@ -172,6 +172,27 @@ for (const p of rd.body.packs) {
   const res = await fetch(`${BASE}/laser/run/${run.body.run.id}?zip=1`, { headers: { authorization: `Bearer ${KEY}` } });
   check(res.status === 200 && res.headers.get('content-type') === 'application/zip', 'ornament laser zip downloads');
 }
+// Month 1: wooden card and bookmark (laser), Great Map chart, map pieces, stamp stickers, founding badge
+{
+  const auth = { headers: { authorization: `Bearer ${KEY}` } };
+  const card = await fetch(`${BASE}/laser/run/${run.body.run.id}?item=membership-card&pack=s1-01&sheet=1`, auth);
+  const cardSvg = await card.text();
+  check(card.status === 200 && cardSvg.includes('ENGRAVE-BLACK') && cardSvg.includes('CUT-RED') && !cardSvg.includes('<text'), 'membership card laser sheet: engrave and cut layers, text as outlines');
+  const bm = await fetch(`${BASE}/laser/run/${run.body.run.id}?item=codebreaker&pack=s1-01&zip=1`, auth);
+  check(bm.status === 200 && bm.headers.get('content-type') === 'application/zip', 'codebreaker bookmark laser zip downloads');
+  const sample = await fetch(`${BASE}/laser/sample?item=membership-card&name=Zoë&no=012`, auth);
+  check(sample.status === 200 && (await sample.text()).includes('<path'), 'membership card sample with an accented name');
+  const get = async (path) => { const r = await fetch(BASE + path, auth); return { status: r.status, html: await r.text() }; };
+  const chart = await get('/print/preview/s1-01/great-map-chart?names=Charlie,Bo');
+  check(chart.status === 200 && (chart.html.match(/class="paper chartpage"/g) || []).length === 2 && chart.html.includes('Explorer Charlie') && chart.html.includes('size:A3 landscape'), 'Great Map chart: A3, one per child');
+  const p10 = await get('/print/preview/s1-10/map-pieces?names=A,B,C');
+  check(p10.status === 200 && (p10.html.match(/class="piece"/g) || []).length === 6, 'map pieces: month 10 prints pieces 6 and 10 for each child');
+  const ms = await get('/print/preview/s1-01/month-stickers?names=A,B,C,D,E,F,G');
+  check(ms.status === 200 && ms.html.includes('LANTERN POINT') && ms.html.includes('CODEBREAKER') && (ms.html.match(/<section class="paper/g) || []).length === 2, 'passport stamp + Society stickers: 6 children per sheet');
+  const fb = await get('/print/preview/s1-01/founding-badge?names=Charlie');
+  const fbGift = await get('/print/preview/s1-01/founding-badge?names=Charlie&product=annual-gift');
+  check(fb.html.includes('FOUNDING EXPLORER') && fbGift.html.includes('Nobody in this run needs this'), 'founding badge only for Annual Explorer');
+}
 {
   const res = await fetch(`${BASE}/api/v1/runs/${run.body.run.id}/addresses`, { headers: { authorization: `Bearer ${KEY}` } });
   check(res.status === 200 && (await res.text()).split('\n').length > 1, 'address CSV downloads');

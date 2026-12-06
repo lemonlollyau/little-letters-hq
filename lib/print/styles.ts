@@ -84,6 +84,15 @@ body{margin:0;color:var(--dark);font:12pt/1.4 Lora,serif;background:#e8e3dc}
 .parent .end{clear:both}
 .parent .compassmark{position:absolute;width:6.6mm;height:6.6mm;right:14mm;bottom:12mm;opacity:.6}
 
+svg text{font-variant-numeric:lining-nums}
+/* Great Map chart (A3) and map pieces (4 per A4 landscape) */
+.chartpage{background:#fff}
+.chartpage svg.chart{display:block}
+.piecepage{background:#fff;position:relative}
+.piecepage .piece{position:absolute;line-height:0}
+.piecepage .piece svg{display:block}
+.piecepage .crops{position:absolute}
+
 /* Envelope stickers: three envelope sets per A4 sticker sheet, each in a 99 mm band */
 .stickpage{width:210mm;height:297mm;background:#fff}
 .stickpage .kit{position:relative;width:210mm;height:99mm}
