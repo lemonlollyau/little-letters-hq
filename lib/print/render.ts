@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { FONT_FACES, PRINT_CSS } from './styles';
 import type { Pack, PrintItemKey } from '../packs/types';
+import { getParentLetter, PARENT_SHARED } from '../packs/parent-letters';
 import type { Recipient } from '../runs';
 
 // Turns a pack + print item + list of recipients into a printable HTML document.
@@ -18,7 +19,7 @@ function fill(text: string, r: Recipient | null, extra: Record<string, string> =
     '{Start month}': esc(r?.start_month || '{Start month}'),
     ...extra,
   };
-  return text.replace(/\{Name\}|\{Explorer No\.\}|\{Start month\}|\{Ending\}/g, (m) => map[m] ?? m);
+  return text.replace(/\{Name\}|\{Explorer No\.\}|\{Start month\}|\{Ending\}|\{Gift from\}/g, (m) => map[m] ?? m);
 }
 
 const RETURN = () => ({
@@ -143,6 +144,39 @@ function postcardBack(r: Recipient | null, c: any) {
     `<div class="addr"><div class="stamp">Stamp<br>$1.85</div><div class="line recipient">${esc(s.name)}</div><div class="line">${esc([s.address1, s.address2].filter(Boolean).join(', '))}</div><div class="line">${esc([s.suburb, s.state, s.postcode].filter(Boolean).join(' ').toUpperCase())}</div><div class="brandline">Lost Explorer Society · Lantern Point</div></div></div>`;
 }
 
+// ---------- Pip's letter for the grown-ups (every main pack) ----------
+function parentLetter(r: Recipient | null, packKey: string) {
+  const L = getParentLetter(packKey);
+  if (!L) return wrap('sheet a4 framed parent', `<div class="body"><p class="greeting">No grown-ups letter written for ${esc(packKey)} yet.</p><p>Add it to lib/packs/parent-letters.ts.</p><div class="end"></div></div>`);
+  const S = PARENT_SHARED;
+  // Curly apostrophes for print; quotation marks in the copy are already curly.
+  const f = (t: string) => fill(esc(t.replace(/'/g, '\u2019')), r, { '{Gift from}': esc(r?.gift_from ?? '') });
+  const reading = L.reading ?? S.reading[r?.track ?? ''] ?? S.reading.default;
+  const intro = [...L.intro, ...(r?.voice && L.voiceLine ? [L.voiceLine] : [])];
+  const keep = L.keepNoStart && (r?.ending !== 'A' || !r?.start_month) ? L.keepNoStart : L.keep;
+  const after = [
+    ...(L.giftEnd && r?.product_key === 'three-month-gift' ? [L.giftEnd] : []),
+    ...(L.closing ? [L.closing] : []),
+  ];
+  const giftPs = packKey === 's1-01' && r?.is_gift && r?.gift_from && /gift/.test(r.product_key ?? '');
+  return wrap('sheet a4 framed parent',
+    `<div class="band">${img('crest.svg', 'crest')}<div><div class="call">${esc(S.band)}</div><div class="cap">${esc(L.bandSub ?? S.bandSub)}</div></div></div>` +
+    `<div class="kicker">${esc(L.kicker)}</div>` +
+    `<div class="body"><p class="greeting">${f(S.greeting)}</p>` +
+    intro.map((t) => `<p>${f(t)}</p>`).join('') +
+    `<p class="lead">${f(reading)}</p>` +
+    `<div class="qtitle">${esc(L.questionsTitle ?? S.questionsTitle)}</div>` +
+    `<ol class="questions">${L.questions.map((t, i) => `<li><b>${i + 1}</b><span>${f(t)}</span></li>`).join('')}</ol>` +
+    `<div class="corner"><div class="ctitle">${esc(S.cornerTitle)}</div><ul>${[S.care[0], ...L.notes, ...(L.finale ? [] : S.care.slice(1))].map((t) => `<li>${f(t)}</li>`).join('')}</ul>` +
+    (keep ? `<p class="keep"><b>Keep safe:</b> ${f(keep)}</p>` : '') +
+    `<p class="lost">${f(L.lost ?? S.lost)}</p></div>` +
+    after.map((t) => `<p class="after">${f(t)}</p>`).join('') +
+    `<div class="signoff"><div class="hand">${esc(S.signoff)}</div><div class="hand pipname">${esc(S.name)}${img('paw.svg')}</div><div class="title">${esc(S.title)}</div><div class="contact">${esc(S.contact)}</div></div>` +
+    (giftPs ? `<div class="hand ps">${f(S.giftPs)}</div>` : '') +
+    `<div class="end"></div></div>` +
+    img('compass.svg', 'compassmark'));
+}
+
 // ---------- Labels and sheets ----------
 const nameLabel = (r: Recipient | null) => `<div class="namelabel">${img('paw.svg', 'micro')}<div class="call fitname">${esc(r?.name ?? '')}</div><div class="cap">BY PIP’S POST · LOST EXPLORER SOCIETY</div></div>`;
 const addressLabel = (r: Recipient | null) => {
@@ -169,6 +203,7 @@ export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient
     case 'xmas-puzzle': body = chunk(Array.from({ length: n }), 2).map(() => wrap('pair', xmasPuzzle(c) + xmasPuzzle(c))).join(''); break;
     case 'xmas-invitations': body = await fourUp(people, () => invitationFront(), (r) => invitationBack(r, c)); break;
     case 'letter': body = people.map((r) => monthLetter(r ?? ({} as Recipient), c)).join(''); break;
+    case 'parent-letter': body = people.map((r) => parentLetter(r, pack.key)).join(''); break;
     case 'chapter': body = Array.from({ length: n }, () => journalPage({ place: c.chapterPlace, paras: c.chapter, sign: c.chapterSign, chapter: c.chapterTitle, dense: c.chapter.join(' ').length > 2400 })).join(''); break;
     case 'puzzle': body = chunk(Array.from({ length: n }), 2).map(() => wrap('pair', numberPuzzle(c) + numberPuzzle(c))).join(''); break;
     case 'codebreaker': body = chunk(Array.from({ length: n }), 4).map((g) => wrap('bookmarks', g.map(() => bookmark()).join(''))).join(''); break;
@@ -202,6 +237,7 @@ ${warn.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join('')}<div id="fit
   const problems=[];
   document.querySelectorAll('.fitname').forEach(el=>{let sz=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&sz>9){sz-=.5;el.style.fontSize=sz+'px'}if(el.scrollWidth>el.clientWidth+1)problems.push('A name is too long for its space: '+el.textContent)});
   document.querySelectorAll('.lettertext').forEach(el=>{const end=el.querySelector('.ps'),foot=el.parentElement.querySelector('.footer');if(!end||!foot)return;let sz=5;while(end.getBoundingClientRect().bottom>foot.getBoundingClientRect().top-6&&sz>1.4){sz-=.2;el.querySelectorAll('p').forEach(p=>p.style.marginBottom=sz+'mm')}if(end.getBoundingClientRect().bottom>foot.getBoundingClientRect().top-2)problems.push('A letter runs past the bottom of its page.')});
+  document.querySelectorAll('.parent .body').forEach(el=>{const end=el.querySelector('.end'),page=el.closest('.paper');const lim=(mm)=>page.getBoundingClientRect().bottom-mm*96/25.4;let sz=11.5;while(end.getBoundingClientRect().bottom>lim(14)&&sz>9.6){sz-=.2;el.style.fontSize=sz+'pt'}if(end.getBoundingClientRect().bottom>lim(11))problems.push('A grown-ups letter runs past the bottom of its page.')});
   document.querySelectorAll('.journal .text').forEach(el=>{const page=el.closest('.paper');if(el.getBoundingClientRect().bottom>page.getBoundingClientRect().bottom-12)problems.push('A journal page runs past the bottom of its page.')});
   document.querySelectorAll('.address,.member,.pid,.namelabel,.pc-back .msg').forEach(el=>{if(el.scrollHeight>el.clientHeight+2)problems.push('Some text is too long for its space (check addresses and names).')});
   const s=document.getElementById('fitstatus');const u=[...new Set(problems)];

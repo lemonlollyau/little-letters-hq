@@ -19,6 +19,9 @@ export default async function PackPage({ params, searchParams }: { params: Promi
           <tr key={i.key}><td>{i.title}{i.personalised && <span className="pill" style={{ marginLeft: 6 }}>per child</span>}</td><td className="small">{i.paper}</td>
             <td><a href={`/print/preview/${p.key}/${i.key}?names=${encodeURIComponent(names)}`} target="_blank">Open</a>
               {i.key === 'xmas-letter' && <> · <a href={`/print/preview/${p.key}/${i.key}?names=${encodeURIComponent(names)}&ending=B`} target="_blank">ending B</a></>}
+              {i.key === 'parent-letter' && <> · <a href={`/print/preview/${p.key}/${i.key}?names=${encodeURIComponent(names)}&track=parent-partnered`} target="_blank">ages 6–7</a> · <a href={`/print/preview/${p.key}/${i.key}?names=${encodeURIComponent(names)}&track=solo-adventurer`} target="_blank">ages 8–10</a></>}
+              {i.key === 'parent-letter' && p.key === 'christmas-2026' && <> · <a href={`/print/preview/${p.key}/${i.key}?names=${encodeURIComponent(names)}&ending=B&voice=1`} target="_blank">no membership, with voice</a></>}
+              {i.key === 'parent-letter' && p.key === 's1-03' && <> · <a href={`/print/preview/${p.key}/${i.key}?names=${encodeURIComponent(names)}&product=three-month-gift`} target="_blank">end of 3-month gift</a></>}
               {i.key === 'xmas-invitations' && <> · <a href={`/print/preview/${p.key}/${i.key}?names=${encodeURIComponent(names)}&voice=1`} target="_blank">with voice QR</a></>}</td></tr>
         ))}
       </tbody></table>

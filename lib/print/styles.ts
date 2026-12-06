@@ -50,6 +50,36 @@ body{margin:0;color:var(--dark);font:12pt/1.4 Lora,serif;background:#e8e3dc}
 .letter .footer:before{display:block;content:"";width:100%;border-top:.18mm solid var(--gold);margin-bottom:2.8mm}
 .letter .compassmark{position:absolute;width:6.6mm;height:6.6mm;left:50%;margin-left:-3.3mm;bottom:11mm;opacity:.6}
 
+/* Pip's letter for the grown-ups (A4 cover letter). Sizes inside .body are in em so the fit script can shrink them together. */
+.parent{padding:15mm 22mm 12mm;background:radial-gradient(ellipse at center,#fffdf9 55%,#f7f1e6 110%)}
+.parent .band{display:flex;align-items:center;justify-content:center;gap:4.5mm;padding-bottom:3mm;border-bottom:.26mm solid var(--gold)}
+.parent .band .crest{width:17mm;height:17mm;flex:none}
+.parent .band .call{font-size:27pt;line-height:1}
+.parent .band .cap{text-align:left;font-size:10.2pt;letter-spacing:.42mm;margin-top:1.2mm;text-transform:uppercase}
+.parent .kicker{font:700 10.5pt/1 Cormorant;letter-spacing:.5mm;text-transform:uppercase;color:var(--gi);text-align:right;margin:3.2mm 0 4.6mm}
+.parent .body{font-size:11.5pt}
+.parent .body p{margin:0 0 .72em;line-height:1.5;font-size:1em}
+.parent .body p.greeting{font-family:Cormorant;font-weight:700;font-size:1.55em;line-height:1.1;margin-bottom:.55em}
+.parent .body p.lead{margin-top:.9em}
+.parent .qtitle,.parent .ctitle{font:600 1.45em/1.05 Caveat;color:#61452d;margin:.15em 0 .35em}
+.parent .questions{list-style:none;margin:0 0 .95em;padding:0}
+.parent .questions li{display:flex;gap:2.6mm;align-items:flex-start;margin:0 0 .5em;line-height:1.4}
+.parent .questions b{display:flex;background:#e9dfcc;width:1.55em;height:1.55em;border-radius:50%;align-items:center;justify-content:center;flex:none;font:700 1em/1 Cormorant;margin-top:-.05em}
+.parent .corner{background:#f6efe2;border:.25mm dashed #b39a74;border-radius:2mm;padding:.75em 1.05em .5em;margin:0 0 .95em}
+.parent .corner ul{margin:0 0 .5em;padding-left:1.15em}
+.parent .corner li{margin:0 0 .32em;line-height:1.42;font-size:.95em}
+.parent .corner li::marker{color:var(--gi)}
+.parent .body .corner p{font-size:.95em;line-height:1.42;margin-bottom:.45em}
+.parent .corner .keep b{font-weight:600;color:#61452d}
+.parent .signoff{margin-top:.6em;color:#61452d}
+.parent .signoff .hand{font-size:1.7em;line-height:1.05}
+.parent .signoff .pipname{display:flex;align-items:center;gap:2.5mm;font-size:2.1em}
+.parent .signoff .pipname img{width:8mm;height:8mm;transform:rotate(14deg)}
+.parent .signoff .title{font:700 .82em/1.3 Cormorant;letter-spacing:.35mm;text-transform:uppercase;color:var(--gi);margin-top:.5mm}
+.parent .signoff .contact{font-size:.82em;color:#7a5e52}
+.parent .ps{font-size:1.45em;margin-top:.55em;max-width:140mm}
+.parent .compassmark{position:absolute;width:6.6mm;height:6.6mm;right:14mm;bottom:12mm;opacity:.6}
+
 /* Finch's journal pages */
 .journal{background:radial-gradient(ellipse at 43% 46%,#fffdf7 22%,#faf5e9 67%,#ecdfc7 110%);padding:16mm 21.5mm 15mm;box-shadow:inset 0 0 8mm #a7773022}
 .journal .age{position:absolute;inset:0;opacity:.135;background-image:url(/brand/paper-texture.jpg);background-size:57mm;pointer-events:none;mix-blend-mode:multiply}

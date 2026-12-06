@@ -23,6 +23,7 @@ export type Recipient = {
   voice: boolean;
   voice_url: string | null;
   product_key: string;
+  track: string | null;   // explorer track: parent-partnered (6–7) or solo-adventurer (8–10)
   is_gift: boolean;
   gift_from: string | null;
   buyer: string;
@@ -41,7 +42,7 @@ const RECIPIENT_SQL = `
   select s.id as shipment_id, s.pack_key, s.due_date, s.status, s.seq, s.kind, s.email_status, s.posted_at, s.tracking_number,
          p.id as plan_id, p.product_key, p.series_key, p.is_gift, p.gift_from, p.letter_ending, p.voice_message, p.voice_url,
          p.ship_to_name, p.address1, p.address2, p.suburb, p.state, p.postcode, p.country, p.order_id, p.explorer_id, p.customer_id,
-         e.first_name as child, e.explorer_no,
+         e.first_name as child, e.explorer_no, e.track,
          c.email, c.first_name as buyer_first, c.last_name as buyer_last,
          o.order_number
   from shipments s
@@ -86,6 +87,7 @@ export async function toRecipient(r: any): Promise<Recipient> {
     voice: !!r.voice_message,
     voice_url: r.voice_url ?? null,
     product_key: r.product_key,
+    track: r.track ?? null,
     is_gift: !!r.is_gift,
     gift_from: r.gift_from ?? null,
     buyer: [r.buyer_first, r.buyer_last].filter(Boolean).join(' '),

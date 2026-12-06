@@ -11,7 +11,7 @@ export default function Packs() {
           <h2>{s.title}</h2>
           <table><thead><tr><th>Pack</th><th>Kind</th><th>Print items</th><th>Status</th></tr></thead><tbody>
             {s.packs.map((p) => (
-              <tr key={p.key}><td>{p.ready ? <Link href={`/packs/${p.key}`}>{p.title}</Link> : p.title}<div className="small muted">{p.key}</div></td><td>{p.kind}</td><td className="small">{p.items.map((i) => i.title).join(' · ') || '—'}</td>
+              <tr key={p.key}><td>{p.ready ? <Link href={`/packs/${p.key}`}>{p.title}</Link> : p.title}<div className="small muted">{p.key}</div></td><td>{p.kind}</td><td className="small">{p.items.map((i) => i.title).join(' · ') || '—'}{!p.ready && p.items.some((i) => i.key === 'parent-letter') && <div><a href={`/print/preview/${p.key}/parent-letter?names=Charlie`} target="_blank">Preview the grown-ups letter</a></div>}</td>
                 <td>{p.ready ? <span className="pill active">ready</span> : <span className="pill warn">not built</span>}</td></tr>
             ))}
           </tbody></table>

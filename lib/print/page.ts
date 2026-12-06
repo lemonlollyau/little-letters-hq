@@ -21,11 +21,11 @@ export async function printResponse(packKey: string, item: string, list: Recipie
   return new NextResponse(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
-export function sampleRecipient(name: string, packKey: string, opts: { ending?: string; voice?: boolean } = {}): Recipient {
+export function sampleRecipient(name: string, packKey: string, opts: { ending?: string; voice?: boolean; track?: string | null; gift?: boolean; product?: string } = {}): Recipient {
   return {
     shipment_id: 0, plan_id: 0, pack_key: packKey, name, explorer_no: 7, explorer_no_str: '007',
     ending: opts.ending === 'B' ? 'B' : 'A', start_month: 'January 2027', voice: !!opts.voice, voice_url: opts.voice ? 'https://littlelettersclub.com.au/pip' : null,
-    product_key: 'annual-gift', is_gift: true, gift_from: 'Nana and Pop', buyer: 'Sample Buyer', email: 'sample@example.com', order_number: '#SAMPLE',
+    product_key: opts.product || 'annual-gift', track: opts.track ?? null, is_gift: opts.gift ?? true, gift_from: opts.gift === false ? null : 'Nana and Pop', buyer: 'Sample Buyer', email: 'sample@example.com', order_number: '#SAMPLE',
     ship: { name: `${name} Sample`, address1: '12 Lighthouse Road', address2: '', suburb: 'Lantern Point', state: 'SA', postcode: '5000', country: 'AU' },
     due_date: new Date().toISOString().slice(0, 10), status: 'preview', email_status: null, warnings: [],
   };

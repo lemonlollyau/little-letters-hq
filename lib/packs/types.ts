@@ -8,6 +8,7 @@ export type PrintItemKey =
   | 'seals' | 'stickers'
   | 'letter' | 'chapter' | 'puzzle' | 'codebreaker' | 'membership-cards' | 'passport-id'
   | 'postcards'
+  | 'parent-letter'
   | 'address-labels' | 'return-labels';
 
 export type PrintItem = {

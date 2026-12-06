@@ -105,6 +105,15 @@ Products HQ doesn't recognise are saved on the order as `unmapped_items` and fla
 - **Ending B** ("ask a grown-up to visit littlelettersclub.com.au") is used for the Christmas Pack bought on its own.
 - `letter_ending: "A" | "B"` on the plan overrides the automatic choice.
 
+### Pip's letter for the grown-ups
+
+Every main pack (Christmas and Season One months 1–12) has an A4 cover letter from Pip to the child's grown-ups: what's in the envelope, a reading tip, three questions to ask, a "Grown-up corner" with that month's supervision notes and what to keep safe, and the line "If anything goes missing along the way, email me at pip@littlelettersclub.com.au and we'll sort out a replacement." It goes on top of everything in the mailer (in the Christmas Pack, on top of the sealed gift envelope, not inside it).
+
+- Copy for all 13 letters is in `lib/packs/parent-letters.ts` (master copy for review: project doc `claude/parent-letters.md`). Keep the two in step.
+- The reading line follows the child's track: `parent-partnered` (6–7) or `solo-adventurer` (8–10); no track gives a neutral line.
+- Month 1 adds "P.S. {Name}'s adventure is a gift from {Gift from}" on gift plans. Month 3 adds an end-of-gift line for 3-Month Gifts. The Christmas letter mentions the voice QR when there is one, and the start month for ending A.
+- Preview: `/print/preview/s1-06/parent-letter?names=Charlie&track=parent-partnered` (also `&product=three-month-gift`, `&gift=0`, `&voice=1&ending=B`). The Pack library links the letters for months that aren't built yet.
+
 ### Explorer numbers
 
 Each child gets an Explorer No. the first time a Season One plan becomes active (001, 002…). Numbers 001–100 are the founding members. The number is printed on the Month 1 letter, membership card and passport.
@@ -178,7 +187,7 @@ scripts/smoke-test.mjs  End-to-end test: run it after any change
 ## Adding a month (e.g. Season One Month 2)
 
 1. The copy for every month is in the Claude Doc "Season One: The Lost Explorer Society: Letters & Inclusions". The story bible covers the rules (Pip is a girl and uses "she"; letters say "you", never he or she; puzzles must be winnable with the Hint slip).
-2. In `lib/packs/season-1.ts`, replace that month's `placeholderMain(...)` with a full `Pack` like `month1`. Paste the letter, chapter and puzzle text into `content`, list its `items` and `pick` list, and set `ready: true`. Do the same for its postcard with `postcards` content, like `postcard1`.
+2. In `lib/packs/season-1.ts`, replace that month's `placeholderMain(...)` with a full `Pack` like `month1`. Paste the letter, chapter and puzzle text into `content`, list its `items` and `pick` list, and set `ready: true`. Keep `PARENT_LETTER` first in `items` and `PARENT_PICK` in `pick`: the grown-ups letter for that month is already written in `lib/packs/parent-letters.ts`, so check it still matches what's in the envelope. Do the same for its postcard with `postcards` content, like `postcard1`.
 3. If the month needs a new kind of sheet (a Morse code card, a tunnel grid, an invisible-ink page), add a `PrintItemKey` in `lib/packs/types.ts`, a render function in `lib/print/render.ts` and a case in `renderItem`. Re-use the existing classes so it matches the brand.
 4. Check every sheet at `/print/preview/s1-02/<item>?names=Charlie,Wilhelmina-Rose` and look for "✓ Everything fits".
 5. Run `npm run build`, then the smoke test against a local server, then push. Vercel deploys `main` automatically.

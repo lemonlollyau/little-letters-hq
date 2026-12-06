@@ -18,6 +18,7 @@ export const christmas2026: Series = {
       envelope: 'C5 inner gift envelope (name label, "Open on Christmas morning" seal) inside a C4 mailer',
       postage: 'Large letter, about 70 g: $3.70. Australia Post Christmas cut-off: 18 Dec interstate, 21 Dec same state.',
       items: [
+        { key: 'parent-letter', title: "Pip's letter for the grown-ups (cover letter)", paper: 'A4, 80–100 gsm', personalised: true, howTo: 'One per child. It goes in the C4 mailer on top of the sealed gift envelope, not inside it, so a grown-up reads it before Christmas morning.' },
         { key: 'xmas-letter', title: "Pip's Christmas letter", paper: 'A4, 120–160 gsm', personalised: true },
         { key: 'xmas-journal', title: "Finch's journal: Christmas Eve at Lantern Point", paper: 'A4, 120–160 gsm', personalised: false },
         { key: 'xmas-puzzle', title: "Puzzle: The Keeper's Christmas Message (2 per A4)", paper: 'A4 landscape, 120 gsm', personalised: false, howTo: 'Cut down the middle. Fold the hint strip behind the sheet.' },
@@ -32,6 +33,7 @@ export const christmas2026: Series = {
         { item: 'Society Decoder, basswood (100 mm + 70 mm discs, brass split pin)' },
         { item: 'C5 inner envelope with name label and "Open on Christmas morning" seal' },
         { item: 'Pip wax seal on the C5 envelope' },
+        { item: "Pip's letter for the grown-ups: in the C4 mailer, on top of the gift envelope (not inside it)" },
         { item: 'C4 mailer with postal label and return label' },
         { item: 'Pip Christmas sticker (optional)', note: 'From the Pip sticker sheet' },
         { item: 'Engraved wooden ornament (optional)', note: 'From the laser sheet' },

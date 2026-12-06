@@ -142,6 +142,29 @@ for (const p of rd.body.packs) {
     check(res.status === 200 && html.includes('<section class="paper'), `  print ${p.pack_key}/${it.key} (${(html.match(/<section class="paper/g) || []).length} pages)`);
   }
 }
+// Pip's letter for the grown-ups: written for every main pack, personalised, following the child's track
+{
+  const get = async (path) => { const r = await fetch(BASE + path, { headers: { authorization: `Bearer ${KEY}` } }); return { status: r.status, html: await r.text() }; };
+  const keys = ['christmas-2026', ...Array.from({ length: 12 }, (_, i) => `s1-${String(i + 1).padStart(2, '0')}`)];
+  let ok = 0;
+  for (const k of keys) {
+    const r = await get(`/print/preview/${k}/parent-letter?names=Charlie&track=solo-adventurer`);
+    if (r.status === 200 && r.html.includes('Charlie’s grown-ups') && r.html.includes('pip@littlelettersclub.com.au') && r.html.includes('Grown-up corner')) ok++;
+    else console.log(`    ✗ ${k}: ${r.status}`);
+  }
+  check(ok === keys.length, `grown-ups letters render for all ${keys.length} main packs`);
+  const solo = await get('/print/preview/s1-02/parent-letter?names=Charlie&track=solo-adventurer');
+  const pair = await get('/print/preview/s1-02/parent-letter?names=Charlie&track=parent-partnered');
+  check(solo.html.includes('read and solve this solo') && pair.html.includes('made for reading together'), 'grown-ups letter follows the age track');
+  const g3 = await get('/print/preview/s1-03/parent-letter?names=Charlie&product=three-month-gift');
+  const a3 = await get('/print/preview/s1-03/parent-letter?names=Charlie&product=annual-explorer&gift=0');
+  check(g3.html.includes('last envelope in Charlie’s 3-Month Gift') && !a3.html.includes('3-Month Gift'), 'month 3 mentions the end of a 3-month gift only for that plan');
+  const gift = await get('/print/preview/s1-01/parent-letter?names=Charlie');
+  const own = await get('/print/preview/s1-01/parent-letter?names=Charlie&gift=0&product=annual-explorer');
+  check(gift.html.includes('a gift from Nana and Pop') && !own.html.includes('a gift from'), 'month 1 names the gift giver only on gift plans');
+  const xv = await get('/print/preview/christmas-2026/parent-letter?names=Charlie&voice=1&ending=B');
+  check(xv.html.includes('QR code') && xv.html.includes('need it again'), 'Christmas grown-ups letter: voice line and no-membership wording');
+}
 {
   const res = await fetch(`${BASE}/laser/run/${run.body.run.id}?zip=1`, { headers: { authorization: `Bearer ${KEY}` } });
   check(res.status === 200 && res.headers.get('content-type') === 'application/zip', 'ornament laser zip downloads');
