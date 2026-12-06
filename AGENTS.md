@@ -1,0 +1,150 @@
+# Little Letters HQ: guide for AI agents
+
+This is the back office for **Little Letters Club** (littlelettersclub.com.au), a screen-free story subscription by post for children aged 6–10. Children receive personalised letters from **Pip the Postbunny** and journal pages from **Professor Theodore Finch** as they follow the trail of the **Lost Explorer Society**. Indy Gad runs it from Adelaide and makes every pack in-house (printer, Cricut, xTool M2 laser).
+
+HQ does five jobs:
+
+1. **Takes in orders** from Shopify (webhook, or a CSV export as backup) and turns each one into a purchaser, a child and one or more plans.
+2. **Collects personalisation.** The Grok bot emails each purchaser after checkout and posts the child's details back through the API.
+3. **Schedules envelopes.** Every plan gets a list of envelopes with due dates, worked out from that child's own start date.
+4. **Generates print files.** A print run turns everything due into print-ready sheets, a pick list and laser files.
+5. **Records posting and emails purchasers.** Marking an envelope posted sends a Klaviyo event that emails the purchaser.
+
+Everything Indy can do in the HQ screens, an agent can do through the API.
+
+## Using the API
+
+- Base URL: the Vercel deployment, `PUBLIC_BASE_URL`.
+- Auth: `Authorization: Bearer <AGENT_API_KEY>`. Also send `X-Actor: <your-name>`, e.g. `grok-bot` or `claude`, so the activity log shows who did what.
+- Full description: `GET /api/v1/openapi.json`.
+- Errors come back as `{ "error": "message" }` with a 4xx status. Read the message: it says what to fix.
+
+### Common jobs
+
+| Job | Call |
+|---|---|
+| What needs doing today? | `GET /api/v1/summary` |
+| Orders still missing child details | `GET /api/v1/plans?status=awaiting_details` (each has `missing`, `email`, `order_number`) |
+| Look at an order | `GET /api/v1/orders/1042` (with or without `#`) |
+| Add the child's details (Grok bot) | `POST /api/v1/orders/1042/explorer` |
+| Fix a plan (address, start date…) | `PATCH /api/v1/plans/{id}` |
+| What's due to post? | `GET /api/v1/runs?preview=YYYY-MM-DD` |
+| Start a print run | `POST /api/v1/runs { "due_by": "YYYY-MM-DD" }` |
+| Print files for a run | `GET /api/v1/runs/{id}`: each print item has a `url` (an HTML page sized for A4) |
+| Mark envelopes posted (emails purchasers) | `POST /api/v1/shipments/posted { "shipment_ids": [..] }` |
+| Customer history (who got what, when) | `GET /api/v1/customers?q=…`, then `GET /api/v1/customers/{id}` |
+| Log a phone call or email | `PATCH /api/v1/customers/{id} { "add_note": "…" }` |
+| Add an order that didn't come through Shopify | `POST /api/v1/orders` |
+
+### Personalising an order (Grok bot)
+
+```http
+POST /api/v1/orders/1042/explorer
+Authorization: Bearer <AGENT_API_KEY>
+X-Actor: grok-bot
+Content-Type: application/json
+
+{
+  "explorer": { "first_name": "Charlie", "age": 7 },
+  "start_date": "2027-01-01",
+  "is_gift": true,
+  "gift_from": "Nana and Pop",
+  "ship_to": { "name": "Charlie Smith", "address1": "12 Shell St", "suburb": "Glenelg", "state": "SA", "postcode": "5045" }
+}
+```
+
+- `first_name` goes on the letters exactly as sent. Check spelling and capitals with the purchaser. Hyphens and accents are fine (`Wilhelmina-Rose`, `Zoë`).
+- Without `plan_id`, the details apply to every plan on the order that has no child yet. If one order is for **two children**, `GET` the order, then call once per child with that plan's `plan_id`.
+- Leave out `ship_to` to keep the Shopify shipping address. Gift purchasers often want the membership posted to the child and the Christmas Pack posted to themselves (so it can go under the tree). Set each plan separately with `plan_id` when that happens.
+- `start_date` is when the first envelope should go out:
+  - Monthly and annual plans default to the order date.
+  - Gift plans have no default, so ask the purchaser. Christmas gifts usually start on 1 January.
+- The response lists each plan's `status` and anything still `missing`. A plan becomes `active` and gets its envelopes scheduled once it has a child, a start date and a full address.
+
+## Business rules
+
+### Products → plans (`lib/products.ts`)
+
+| Shopify product | Plan | Envelopes |
+|---|---|---|
+| Annual Explorer ($149) | `annual-explorer`, Season One | 12 main packs + 12 postcards |
+| Monthly Explorer ($16.95 a month) | `monthly-explorer`, Season One | 1 per paid order. Each renewal order adds one more pack to the same plan. |
+| Annual Gift ($149) | `annual-gift`, Season One, gift | 12 + 12 |
+| 3-Month Gift ($49.95) | `three-month-gift`, Season One, gift | 3 + 3 |
+| Under-the-Tree Christmas Package ($23.95) | `christmas-package`, Christmas 2026 | 1 |
+| Personalised Voice Message from Pip ($5) | Attached to the Christmas Pack in the same order (QR on the invitation). Becomes a to-do if there isn't one. | none |
+| Christmas Gift Certificate (free) | `certificate`, a to-do for Indy | none |
+| The Lost Letter of Lantern Point ($79) | `lantern-point-mini` | 6 letters, every 15 days (content not built yet) |
+
+Products HQ doesn't recognise are saved on the order as `unmapped_items` and flagged on the Today screen. To add a product, add a rule to `PRODUCT_RULES`. More specific rules go first.
+
+### Schedule (`lib/packs/index.ts › scheduleFor`)
+
+- Season One follows the child's own month, not the calendar, and everyone starts at Chapter 1.
+  - Main pack N is due `start_date + (N-1) months`.
+  - Postcard N is due 14 days after main pack N.
+- Christmas: one envelope, due on the order date. Australia Post 2026 Christmas letter cut-offs are **18 Dec** interstate and **21 Dec** within SA. Christmas orders close Fri 11 Dec.
+- Envelopes for packs whose content isn't built yet (`ready: false`) stay `scheduled`. They can't go into a print run until the pack is built.
+
+### Christmas letter ending
+
+- **Ending A** ("Your first official letter from the Society arrives in {Start month}") is used when the same child also has a Season One plan, on the same order or any other.
+- **Ending B** ("ask a grown-up to visit littlelettersclub.com.au") is used for the Christmas Pack bought on its own.
+- `letter_ending: "A" | "B"` on the plan overrides the automatic choice.
+
+### Explorer numbers
+
+Each child gets an Explorer No. the first time a Season One plan becomes active (001, 002…). Numbers 001–100 are the founding members. The number is printed on the Month 1 letter, membership card and passport.
+
+### Statuses
+
+- **Plan:** `awaiting_details` → `active` → `complete`. A plan can also be `paused` or `cancelled`. Digital items are `to_do` → `done`.
+- **Envelope (shipment):** `scheduled` → `in_run` → `printed` → `posted`, or `cancelled`.
+
+### Purchaser emails (Klaviyo)
+
+HQ never sends email itself. It sends events to **Little Letters Club's own Klaviyo account** (not Temple Day Spa's), and Klaviyo flows send the emails. Setup and email copy are in `docs/klaviyo-setup.md`.
+
+- `Pack Posted` is sent when a main pack with `notify: true` is marked posted. Postcards are a surprise and send nothing. Each event uses `unique_id = pack-posted-<shipment id>`, so posting an envelope twice never sends a second email.
+- `Explorer Details Received` is sent when a plan first becomes active.
+
+## Where things live
+
+```
+app/(hq)/            HQ screens (Today, Print & post, Orders, Customers, Plans, Pack library, Setup)
+app/api/v1/          The API (same actions as the screens)
+app/api/webhooks/    Shopify "Order payment" webhook (HMAC checked)
+app/print/           Print-ready HTML pages: /print/run/<run>/<pack>/<item>, /print/preview/<pack>/<item>?names=A,B
+app/laser/           xTool files: ornament sheet / zip for a run, single ornament
+lib/packs/           CONTENT LIBRARY: one file per series; the text of every letter lives here
+lib/print/           Print layouts (render.ts) and print CSS (styles.ts)
+lib/laser/           Lantern Point ornament template and lettering outlines
+lib/products.ts      Shopify product → plan rules
+lib/orders.ts        Order intake and personalisation
+lib/plans.ts         Plan updates, activation, scheduling
+lib/runs.ts          Print runs, pick lists, posting, Klaviyo "Pack Posted"
+lib/schema.ts        Database tables as numbered migrations (run automatically)
+public/brand/        Crest, Pip, lighthouse, seals, decoder laser SVG + printable decoder PDF
+public/fonts/        Lora, Cormorant, Caveat, Parisienne, Special Elite (all OFL / Apache)
+scripts/smoke-test.mjs  End-to-end test: run it after any change
+```
+
+## Adding a month (e.g. Season One Month 2)
+
+1. The copy for every month is in the Claude Doc "Season One: The Lost Explorer Society: Letters & Inclusions". The story bible covers the rules (Pip is a girl and uses "she"; letters say "you", never he or she; puzzles must be winnable with the Hint slip).
+2. In `lib/packs/season-1.ts`, replace that month's `placeholderMain(...)` with a full `Pack` like `month1`. Paste the letter, chapter and puzzle text into `content`, list its `items` and `pick` list, and set `ready: true`. Do the same for its postcard with `postcards` content, like `postcard1`.
+3. If the month needs a new kind of sheet (a Morse code card, a tunnel grid, an invisible-ink page), add a `PrintItemKey` in `lib/packs/types.ts`, a render function in `lib/print/render.ts` and a case in `renderItem`. Re-use the existing classes so it matches the brand.
+4. Check every sheet at `/print/preview/s1-02/<item>?names=Charlie,Wilhelmina-Rose` and look for "✓ Everything fits".
+5. Run `npm run build`, then the smoke test against a local server, then push. Vercel deploys `main` automatically.
+
+## Changing the database
+
+Add a migration to the end of `MIGRATIONS` in `lib/schema.ts`, with the next `id`. Never edit one that has shipped. Migrations run on the first request after deploy.
+
+## Ground rules
+
+- Never put secrets in the code or in commits. Keys live in Vercel environment variables (see `.env.example`).
+- Children's names and addresses are personal information. Don't copy customer data out of HQ except to do the task you were given.
+- Don't mark envelopes posted unless they were actually posted: it emails real purchasers.
+- Ask Indy before changing story copy. The letters were carefully written and checked against the story bible.
+- Run the smoke test against a local or preview database only, never production: it creates sample orders.

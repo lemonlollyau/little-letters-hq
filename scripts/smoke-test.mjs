@@ -1,0 +1,136 @@
+// End-to-end check against a running HQ (local or a Vercel preview).
+//   BASE=http://localhost:3000 AGENT_API_KEY=... SHOPIFY_WEBHOOK_SECRET=... node scripts/smoke-test.mjs
+// Sends signed Shopify "Order payment" webhooks for sample orders, personalises them the way
+// the Grok bot would, creates a print run, renders every print item and marks envelopes posted.
+// Only run it against a database you're happy to fill with sample data.
+import { createHmac } from 'node:crypto';
+
+const BASE = process.env.BASE || 'http://localhost:3000';
+const KEY = process.env.AGENT_API_KEY;
+const SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
+if (!KEY || !SECRET) { console.error('Set AGENT_API_KEY and SHOPIFY_WEBHOOK_SECRET'); process.exit(1); }
+const stamp = Date.now().toString().slice(-6);
+let fails = 0;
+const check = (ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) fails++; };
+
+async function api(path, opts = {}) {
+  const res = await fetch(BASE + path, { ...opts, headers: { authorization: `Bearer ${KEY}`, 'x-actor': 'smoke-test', 'content-type': 'application/json', ...(opts.headers || {}) } });
+  const ct = res.headers.get('content-type') || '';
+  return { status: res.status, body: ct.includes('json') ? await res.json() : await res.text(), headers: res.headers };
+}
+
+async function webhook(order) {
+  const raw = JSON.stringify(order);
+  const sig = createHmac('sha256', SECRET).update(raw).digest('base64');
+  const res = await fetch(`${BASE}/api/webhooks/shopify`, { method: 'POST', body: raw, headers: { 'content-type': 'application/json', 'x-shopify-topic': 'orders/paid', 'x-shopify-hmac-sha256': sig } });
+  return { status: res.status, body: await res.json() };
+}
+
+const addr = (name, a1, city, st, zip) => ({ name, first_name: name.split(' ')[0], last_name: name.split(' ').slice(1).join(' '), address1: a1, address2: '', city, province_code: st, zip, country_code: 'AU' });
+const order = (n, email, cust, lines, ship, extra = {}) => ({
+  id: Number(`9${stamp}${n}`), name: `#T${stamp}${n}`, order_number: Number(`${stamp}${n}`), email, created_at: new Date().toISOString(), processed_at: new Date().toISOString(),
+  financial_status: 'paid', total_price: '0.00', currency: 'AUD',
+  customer: { id: Number(`7${stamp}${n}`), email, first_name: cust[0], last_name: cust[1] },
+  shipping_address: ship, billing_address: ship,
+  line_items: lines.map((l, i) => ({ id: Number(`5${stamp}${n}${i}`), title: l.title, variant_title: null, quantity: l.qty || 1, sku: '', properties: l.props || [] })),
+  ...extra,
+});
+
+console.log(`Smoke test against ${BASE}`);
+
+// 1. Bad signature is rejected
+{
+  const res = await fetch(`${BASE}/api/webhooks/shopify`, { method: 'POST', body: '{}', headers: { 'x-shopify-topic': 'orders/paid', 'x-shopify-hmac-sha256': 'nope' } });
+  check(res.status === 401, 'webhook with a bad signature is rejected');
+}
+// 2. API needs the key
+{
+  const res = await fetch(`${BASE}/api/v1/summary`);
+  check(res.status === 401, 'API without a key is rejected');
+}
+
+// 3. Orders
+const grandma = order(1, `nana${stamp}@example.com`, ['Margaret', 'Hughes'], [{ title: 'Annual Gift' }, { title: 'Under-the-Tree Christmas Package' }, { title: 'Personalised Voice Message from Pip' }], addr('Margaret Hughes', '4 Jetty Road', 'Brighton', 'SA', '5048'));
+const parent = order(2, `parent${stamp}@example.com`, ['Sam', 'Nguyen'], [{ title: 'Monthly Explorer', props: [{ name: "Child's name", value: 'Ava' }] }], addr('Sam Nguyen', '18 Banksia Street', 'Fitzroy', 'VIC', '3065'));
+const xmasOnly = order(3, `aunt${stamp}@example.com`, ['Priya', 'Shah'], [{ title: 'Under-the-Tree Christmas Package', qty: 2 }], addr('Priya Shah', '7 Harbour View Rd', 'Mosman', 'NSW', '2088'));
+const annual = order(4, `dad${stamp}@example.com`, ['Tom', 'Walker'], [{ title: 'Annual Explorer' }, { title: 'Mystery Sticker Pack' }], addr('Tom Walker', '22 Wattle Ave', 'Toowong', 'QLD', '4066'));
+
+for (const o of [grandma, parent, xmasOnly, annual]) {
+  const r = await webhook(o);
+  check(r.status === 200 && r.body.order_id, `webhook ${o.name}: ${r.body.plans?.length ?? 0} plan(s)${r.body.unmapped?.length ? `, unrecognised: ${r.body.unmapped}` : ''}`);
+}
+{
+  const r = await webhook(grandma);
+  check(r.body.duplicate === true, 'same webhook twice is ignored (duplicate: true)');
+}
+{
+  const renew = order(5, parent.email, ['Sam', 'Nguyen'], [{ title: 'Monthly Explorer' }], parent.shipping_address);
+  const r = await webhook(renew);
+  check(r.body.renewals?.length === 1, 'second Monthly Explorer order extends the existing plan');
+}
+
+// 4. Grok bot personalises
+const g = await api(`/api/v1/orders/${encodeURIComponent(grandma.name)}`);
+check(g.status === 200 && g.body.plans.length === 2 && g.body.plans.some((p) => p.product_key === 'christmas-package' && p.voice_message), `order ${grandma.name}: Annual Gift + Christmas Pack, voice add-on attached to the Christmas Pack`);
+{
+  const r = await api(`/api/v1/orders/${encodeURIComponent(grandma.name)}/explorer`, { method: 'POST', body: JSON.stringify({ explorer: { first_name: 'Charlie', age: 7 }, start_date: '2026-12-07', is_gift: true, gift_from: 'Nana and Pop', voice_url: 'https://littlelettersclub.com.au/pip/charlie', ship_to: { name: 'Charlie Hughes', address1: '12 Shell Street', suburb: 'Glenelg', state: 'SA', postcode: '5045' } }) });
+  check(r.status === 200 && r.body.plans.every((p) => p.status === 'active'), `Grok bot personalised ${grandma.name}: ${JSON.stringify(r.body.plans?.map((p) => p.status))}`);
+}
+{
+  const o = await api(`/api/v1/orders/${encodeURIComponent(xmasOnly.name)}`);
+  const [a, b] = o.body.plans;
+  const r1 = await api(`/api/v1/orders/${encodeURIComponent(xmasOnly.name)}/explorer`, { method: 'POST', body: JSON.stringify({ plan_id: a.id, explorer: { first_name: 'Wilhelmina-Rose' } }) });
+  const r2 = await api(`/api/v1/orders/${encodeURIComponent(xmasOnly.name)}/explorer`, { method: 'POST', body: JSON.stringify({ plan_id: b.id, explorer: { first_name: 'Bo' }, ship_to: { name: 'Bo Shah', address1: 'Unit 3, 41 Military Road', suburb: 'Neutral Bay', state: 'NSW', postcode: '2089' } }) });
+  check(r1.body.plans?.[0]?.status === 'active' && r2.body.plans?.[0]?.status === 'active', 'two children on one order personalised separately with plan_id');
+}
+{
+  const r = await api(`/api/v1/orders/${encodeURIComponent(annual.name)}/explorer`, { method: 'POST', body: JSON.stringify({ explorer: { first_name: 'Zoë' } }) });
+  check(r.body.plans?.[0]?.status === 'active', 'annual explorer personalised (start date defaulted to order date, Shopify address used)');
+}
+{
+  const r = await api(`/api/v1/orders/T000000/explorer`, { method: 'POST', body: JSON.stringify({ explorer: { first_name: 'X' } }) });
+  check(r.status === 404, 'unknown order gives 404 with a clear message');
+}
+
+// 5. Summary + queue
+const s = await api('/api/v1/summary');
+check(s.status === 200, `summary: due now ${s.body.due_now}, waiting ${s.body.awaiting_details}, to-do ${s.body.digital_to_do}`);
+const plus = (d) => { const x = new Date(); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
+const prev = await api(`/api/v1/runs?preview=${plus(3)}`);
+check(prev.body.shipments?.length > 0, `queue by ${plus(3)}: ${prev.body.shipments?.length} envelope(s)`);
+
+// 6. Run
+const run = await api('/api/v1/runs', { method: 'POST', body: JSON.stringify({ due_by: plus(3), pack_keys: ['christmas-2026', 's1-01'] }) });
+check(run.status === 200 && run.body.run?.id, `print run #${run.body.run?.id} created with ${run.body.count} envelope(s)`);
+const rd = await api(`/api/v1/runs/${run.body.run.id}`);
+for (const p of rd.body.packs) {
+  console.log(`  ${p.title}: ${p.envelopes.map((e) => e.child).join(', ')}`);
+  for (const w of p.envelopes.flatMap((e) => e.warnings)) console.log(`    ⚠ ${w}`);
+  for (const it of p.print_items) {
+    const res = await fetch(BASE + it.url, { headers: { authorization: `Bearer ${KEY}` } });
+    const html = await res.text();
+    check(res.status === 200 && html.includes('<section class="paper'), `  print ${p.pack_key}/${it.key} (${(html.match(/<section class="paper/g) || []).length} pages)`);
+  }
+}
+{
+  const res = await fetch(`${BASE}/laser/run/${run.body.run.id}?zip=1`, { headers: { authorization: `Bearer ${KEY}` } });
+  check(res.status === 200 && res.headers.get('content-type') === 'application/zip', 'ornament laser zip downloads');
+}
+{
+  const res = await fetch(`${BASE}/api/v1/runs/${run.body.run.id}/addresses`, { headers: { authorization: `Bearer ${KEY}` } });
+  check(res.status === 200 && (await res.text()).split('\n').length > 1, 'address CSV downloads');
+}
+
+// 7. Post
+const ids = rd.body.packs.flatMap((p) => p.envelopes.map((e) => e.shipment_id));
+const posted = await api('/api/v1/shipments/posted', { method: 'POST', body: JSON.stringify({ shipment_ids: ids }) });
+check(posted.status === 200 && posted.body.results.every((r) => r.status === 'posted'), `marked ${ids.length} posted; email: ${posted.body.results?.[0]?.email}`);
+const again = await api('/api/v1/shipments/posted', { method: 'POST', body: JSON.stringify({ shipment_ids: ids.slice(0, 1) }) });
+check(again.body.results?.[0]?.status === 'already posted', 'posting twice does not send a second email');
+
+const cust = await api(`/api/v1/customers?q=${encodeURIComponent(grandma.email)}`);
+const c = await api(`/api/v1/customers/${cust.body.customers[0].id}`);
+check(c.body.shipments.some((x) => x.status === 'posted') && c.body.activity.length > 3, `CRM: ${c.body.first_name} has ${c.body.shipments.length} envelopes and ${c.body.activity.length} timeline entries`);
+
+console.log(fails ? `\n${fails} check(s) failed` : '\nAll checks passed');
+process.exit(fails ? 1 : 0);

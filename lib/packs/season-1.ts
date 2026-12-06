@@ -1,0 +1,189 @@
+import type { Pack, Series } from './types';
+
+// Season One: The Lost Explorer Society. 12 chapters, one a month, counted from each child's
+// own start date. Each month is a main pack, then a postcard about 14 days later.
+// Source: "Season One: The Lost Explorer Society — Letters & Inclusions" (Claude Doc, 18 Nov 2026).
+//
+// To build the next month: copy Month 1's shape into that month's entry below, paste the copy
+// from the Season One doc into `content`, set ready: true, and check the preview in HQ > Packs.
+
+const MONTHS: { n: number; place: string; title: string; answer: string; extra: string }[] = [
+  { n: 1, place: 'Lantern Point', title: 'The Name in the Ledger', answer: 'COOBER PEDY', extra: 'Explorer Passport, membership card, Great Map chart, Society sticker' },
+  { n: 2, place: 'Coober Pedy', title: 'Deep Underground', answer: 'ANTARCTICA', extra: 'Holographic "opal" sticker' },
+  { n: 3, place: 'Antarctica', title: 'The Message in the Ice', answer: 'AMAZON', extra: 'Wallet-size Morse code card' },
+  { n: 4, place: 'The Amazon', title: 'Eyes in the Rainforest', answer: 'EGYPT', extra: 'Plantable seed-paper card' },
+  { n: 5, place: 'Egypt', title: "The Scribe's Secret", answer: 'EVEREST', extra: 'Papyrus-style sheet and hieroglyph alphabet' },
+  { n: 6, place: 'The Himalayas', title: 'Swoop!', answer: 'JAPAN', extra: "Swoop's feather, Swoop's note, WANTED poster" },
+  { n: 7, place: 'Kyoto, Japan', title: 'The Folded Secret', answer: 'ICELAND', extra: 'Origami paper and crane instructions' },
+  { n: 8, place: 'Iceland', title: 'Invisible Ink', answer: 'SERENGETI', extra: 'UV invisible-ink pen with light' },
+  { n: 9, place: 'The Serengeti', title: 'Tracks in the Grass', answer: 'PERU', extra: 'Animal-track ranger card' },
+  { n: 10, place: 'Nazca, Peru', title: 'Seeing From Above', answer: 'GOBI', extra: "Tracing-paper overlay, Swoop's letter" },
+  { n: 11, place: 'The Gobi Desert', title: 'The Last Clue', answer: 'LANTERN', extra: 'Scratch-off fossil card' },
+  { n: 12, place: "Lantern Point, then Wren's Isle", title: 'Light the Way', answer: "WREN'S ISLE", extra: "Finch's sealed letter, certificate, embroidered patch" },
+];
+
+const POSTCARD_FROM = ['Coober Pedy', 'Antarctica', 'the Amazon', 'Egypt', 'the Himalayas', 'Japan', 'Iceland', 'the Serengeti', 'Nazca, Peru', 'the Gobi Desert', 'Lantern Point', 'Lantern Point (Season Two teaser)'];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const MAIN_LABELS = [
+  { key: 'address-labels' as const, title: 'Postal labels for the C4 mailer (14 per A4, 99.1 × 38.1 mm)', paper: 'A4 label sheet, 14 per sheet', personalised: true },
+  { key: 'return-labels' as const, title: 'Return address labels', paper: 'A4 label sheet', personalised: false },
+];
+
+const month1: Pack = {
+  key: 's1-01',
+  series: 'season-1',
+  seq: 1,
+  kind: 'main',
+  title: 'Season One · Month 1 · Lantern Point',
+  emailTitle: 'Chapter 1: The Name in the Ledger',
+  ready: true,
+  notify: true,
+  envelope: 'C4 mailer, wax seal. Welcome pack, the heaviest of the year: weigh it and keep it at or under 125 g.',
+  postage: 'Large letter up to 125 g: $3.70 (125–250 g: $5.55)',
+  items: [
+    { key: 'letter', title: "Pip's welcome letter", paper: 'A4, 120–160 gsm', personalised: true },
+    { key: 'chapter', title: "Chapter 1: Finch's journal page", paper: 'A4, 120–160 gsm', personalised: false },
+    { key: 'puzzle', title: "Puzzle: Finch's desk note, with Pip's Hint slip (2 per A4)", paper: 'A4 landscape, 120 gsm', personalised: false, howTo: 'Cut down the middle. Fold the hint strip behind the sheet.' },
+    { key: 'codebreaker', title: 'Codebreaker bookmark (4 per A4)', paper: 'A4 card, 250–300 gsm', personalised: false, howTo: 'Cut along the dashed lines. Round the corners if you like.' },
+    { key: 'membership-cards', title: 'Membership cards (10 per A4, 85 × 54 mm)', paper: 'A4 card, 300 gsm, or business-card sheets', personalised: true },
+    { key: 'passport-id', title: 'Explorer Passport ID page (4 per A4, A6)', paper: 'A4, 120–160 gsm, or A4 sticker paper', personalised: true, howTo: 'Cut into A6 pages and glue or stick inside the front of each passport.' },
+    ...MAIN_LABELS,
+  ],
+  pick: [
+    { item: 'Explorer Passport (A6 booklet) with the ID page inside' },
+    { item: 'Great Map chart (A3 folded to A4)' },
+    { item: 'Map piece 1 (top left: coastline, Lantern Point, compass rose)' },
+    { item: 'Lantern Point passport stamp sticker' },
+    { item: 'Lost Explorer Society sticker' },
+    { item: 'Founding Explorer wooden badge', onlyFor: ['annual-explorer'], note: 'Promised on the memberships page for Annual Explorer. Decide whether Annual Gift gets one too.' },
+    { item: 'Wax seal on the C4 mailer' },
+  ],
+  content: {
+    letter: [
+      'Dear {Name},',
+      'My name is Pip. I am a Postbunny, which means I carry the post for the Lost Explorer Society. I have very fast feet and very good ears.',
+      'Last Tuesday, something strange happened. A new name appeared in the Society\'s Great Ledger, written in shiny ink that nobody poured.',
+      'It was your name, {Name}.',
+      'The Ledger only writes the names of children who are curious, brave and good at noticing things. That means you are now Explorer No. {Explorer No.} of the Lost Explorer Society. Congratulations! (I did a happy hop.)',
+      'But I need your help. Our Keeper, Professor Theodore Finch, has disappeared. His study at Lantern Point is empty. His tea was still warm.',
+      "I found a page from his journal and a strange note on his desk. They are both in this envelope. I can't read the note, because it's in code. Can you crack it? When you know the answer, write it in the Mission Log at the back of your Passport. That will tell me where to hop next.",
+    ],
+    signoff: 'Paws and stamps, Pip',
+    ps: 'P.S. Keep your map piece safe. There are 12 of them, and Professor Finch needs every one.',
+    chapterTitle: 'Chapter 1',
+    chapterPlace: 'Lantern Point Lighthouse. A windy night.',
+    chapter: [
+      'The lamp at the top of the lighthouse is getting dimmer. I have polished it. I have trimmed the wick. I have even sung to it. (Pip says my singing would dim anything.) Nothing works.',
+      'The old stories say the Lantern burns as long as there are explorers in the world. Tonight it is barely a glow. I fear the Society is fading.',
+      "More than 150 years ago, our founder, Captain Amelia Wren, drew the Great Map. It showed the way to Wren's Isle, the island where the Society kept its greatest treasure. But Captain Wren worried the map might fall into careless hands. So she tore it into twelve pieces and hid them all around the world, each one guarded by a puzzle.",
+      '"Only a true explorer will find them all," she wrote. "And a true explorer never gives up."',
+      'No one has ever found all twelve. I have decided to try.',
+      "This afternoon I found the first piece, tucked inside the lighthouse's oldest logbook. It shows a rocky coastline and a tiny lighthouse, in Captain Wren's own hand. My hands shook so much that I spilt my tea.",
+      "Tomorrow I leave to find the second piece. I will write everything in this journal, and leave a page wherever I go, with a clue to where I went next. I will leave each map piece behind with my pages. A map is safest when it isn't all in one pocket.",
+      'If something goes wrong, and I do not come back, the Great Ledger will choose someone to follow my trail. I checked it this morning. There is a new name in it, still shiny.',
+      'So, to the new explorer: hello. I am very glad it is you.',
+      "My first clue is below, in the simplest code I know, because every explorer has to start somewhere. Crack it, and you'll know where I have gone.",
+      'Be brave. Look closely. And bring a hat. It will be hot where I am going.',
+    ],
+    chapterSign: '— T. Finch',
+    puzzle: {
+      title: "Finch's Desk Note",
+      sub: 'Found on the Professor\'s desk at Lantern Point',
+      intro: 'Each number stands for a letter. Use your Codebreaker bookmark to swap every number for its letter, then write the answer in the Mission Log at the back of your Passport.',
+      words: [[3, 15, 15, 2, 5, 18], [16, 5, 4, 25]],
+      answer: 'COOBER PEDY',
+      bonusTitle: 'Big Explorer Bonus',
+      bonus: 'Write your own name in numbers. Then write a secret message in numbers for someone at home. Can they crack it?',
+      hintTitle: "Pip's Hint: only peek if you're stuck!",
+      hint: 'Each number is a letter. 1 is A, 2 is B. The first word starts with C!',
+    },
+    membershipCard: { top: 'Lost Explorer Society', line: 'Explorer {Name}', no: 'No. {Explorer No.}', foot: 'Lantern Point · Est. 1872' },
+    passport: {
+      heading: 'Explorer Passport',
+      oath: 'I promise to be curious, to look closely, to be kind to every creature, and never, ever to give up.',
+    },
+  },
+};
+
+const postcard1: Pack = {
+  key: 's1-01-postcard',
+  series: 'season-1',
+  seq: 1,
+  kind: 'postcard',
+  title: 'Season One · Postcard 1 · from Coober Pedy',
+  ready: true,
+  notify: false,
+  envelope: 'No envelope: address on the back, stamp top right',
+  postage: 'Small letter: $1.85 stamp',
+  items: [
+    { key: 'postcards', title: 'Postcard 1 from Coober Pedy (4 per A4, double-sided, A6)', paper: 'A4 card, 300 gsm, landscape', personalised: true, howTo: 'Print double-sided, flip on the short edge (test one sheet on plain paper first). Each back carries that child\'s message and address. Add a $1.85 stamp.' },
+  ],
+  pick: [{ item: '$1.85 small-letter stamp' }],
+  content: {
+    frontKicker: 'Greetings from',
+    frontPlace: 'Coober Pedy',
+    frontSub: 'South Australia · Opal capital of the world',
+    artNote: 'Planned art: Pip in a miner\'s helmet with a head torch, at a doorway dug into a red hillside, with opal sparkles. Until that art exists the front is typographic.',
+    lines: [
+      'Dear {Name},',
+      "You cracked it! I'm in COOBER PEDY, in the desert of South Australia. It's so hot here that lots of people live UNDERGROUND, in homes dug into the hills. There are even underground churches! I've borrowed a helmet with a light on it. Now to find the Professor's next page…",
+    ],
+    signoff: 'Paws and stamps, Pip',
+    funFact: 'Coober Pedy is known as the opal capital of the world.',
+    miniPuzzle: 'Unscramble the gem: L P O A',
+  },
+};
+
+function placeholderMain(m: (typeof MONTHS)[number]): Pack {
+  return {
+    key: `s1-${pad(m.n)}`,
+    series: 'season-1',
+    seq: m.n,
+    kind: 'main',
+    title: `Season One · Month ${m.n} · ${m.place}`,
+    emailTitle: `Chapter ${m.n}: ${m.title}`,
+    ready: false,
+    notify: true,
+    envelope: 'C4 mailer, wax seal',
+    postage: 'Large letter up to 125 g: $3.70',
+    items: [
+      { key: 'letter', title: "Pip's letter", paper: 'A4', personalised: true },
+      { key: 'chapter', title: `Chapter ${m.n}: Finch's journal page`, paper: 'A4', personalised: false },
+      ...MAIN_LABELS,
+    ],
+    pick: [
+      { item: `Map piece ${m.n === 6 ? '(none: Swoop steals piece 6)' : m.n === 10 ? '6 and 10' : m.n}` },
+      { item: `${m.place} passport stamp sticker` },
+      { item: m.extra },
+      { item: "Pip's Hint slip" },
+      { item: 'Wax seal' },
+    ],
+    content: { place: m.place, chapterTitle: m.title, answer: m.answer },
+  };
+}
+
+function placeholderPostcard(n: number): Pack {
+  return {
+    key: `s1-${pad(n)}-postcard`,
+    series: 'season-1',
+    seq: n,
+    kind: 'postcard',
+    title: `Season One · Postcard ${n} · from ${POSTCARD_FROM[n - 1]}`,
+    ready: false,
+    notify: false,
+    envelope: 'No envelope',
+    postage: 'Small letter: $1.85',
+    items: [{ key: 'postcards', title: `Postcard ${n}`, paper: 'A4 card, 300 gsm', personalised: true }],
+    pick: [{ item: '$1.85 small-letter stamp' }],
+  };
+}
+
+export const season1: Series = {
+  key: 'season-1',
+  title: 'Season One · The Lost Explorer Society',
+  packs: MONTHS.flatMap((m) =>
+    m.n === 1 ? [month1, postcard1] : [placeholderMain(m), placeholderPostcard(m.n)],
+  ),
+};
