@@ -13,7 +13,11 @@
 // Calendar dates (start_date, due_date, birthday) are stored as 'YYYY-MM-DD' text so they never
 // shift with time zones; moments in time (posted_at etc.) are timestamptz.
 
-export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
+import { backfill } from './backfill';
+
+export type Migration = { id: number; name: string; sql?: string; run?: (run: (text: string, params?: unknown[]) => Promise<Record<string, any>[]>) => Promise<unknown> };
+
+export const MIGRATIONS: Migration[] = [
   {
     id: 1,
     name: 'initial schema',
@@ -127,5 +131,129 @@ create index activity_customer on activity (customer_id, created_at desc)
     id: 2,
     name: 'explorer age band',
     sql: `alter table explorers add column if not exists age_band text`,
+  },
+  {
+    id: 3,
+    name: 'communications, drafts, questions, files, contacts, history, renewals, refunds, webhook log, settings',
+    sql: `
+create table if not exists communications (
+  id serial primary key,
+  customer_id int not null references customers(id),
+  order_id int references orders(id),
+  plan_id int references plans(id),
+  direction text not null,
+  inbox text not null default '',
+  gmail_message_id text,
+  gmail_thread_id text,
+  gmail_draft_id text,
+  occurred_at timestamptz,
+  subject text,
+  from_name text,
+  from_email text,
+  to_email text,
+  summary text,
+  body_text text,
+  body_html text,
+  attachment_names jsonb not null default '[]'::jsonb,
+  status text not null default 'received',
+  approved_by text,
+  approved_at timestamptz,
+  actor text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists communications_message on communications (inbox, gmail_message_id) where gmail_message_id is not null;
+create unique index if not exists communications_draft on communications (inbox, gmail_draft_id) where gmail_draft_id is not null;
+create index if not exists communications_customer on communications (customer_id, occurred_at desc);
+create table if not exists questions (
+  id serial primary key,
+  customer_id int references customers(id),
+  order_id int references orders(id),
+  plan_id int references plans(id),
+  type text not null default 'other',
+  question text not null,
+  status text not null default 'open',
+  due_at timestamptz,
+  source_communication_id int references communications(id),
+  resolution text,
+  actor text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+create table if not exists plan_files (
+  id serial primary key,
+  plan_id int not null references plans(id) on delete cascade,
+  kind text not null,
+  file_name text not null,
+  content_type text,
+  size_bytes int,
+  data_b64 text not null,
+  actor text,
+  created_at timestamptz not null default now()
+);
+create table if not exists customer_contacts (
+  id serial primary key,
+  customer_id int not null references customers(id) on delete cascade,
+  name text,
+  email text,
+  role text not null default 'correspondent',
+  is_primary_email boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists customer_contacts_email on customer_contacts (lower(email));
+create table if not exists plan_changes (
+  id serial primary key,
+  plan_id int not null references plans(id) on delete cascade,
+  kind text not null,
+  old_value jsonb,
+  new_value jsonb,
+  actor text,
+  communication_id int,
+  created_at timestamptz not null default now()
+);
+create table if not exists refunds (
+  id serial primary key,
+  order_id int not null references orders(id),
+  shopify_refund_id text unique,
+  amount_cents int,
+  reason text,
+  refunded_at timestamptz,
+  actor text,
+  created_at timestamptz not null default now()
+);
+create table if not exists webhook_log (
+  id serial primary key,
+  topic text,
+  shopify_id text,
+  status text not null,
+  message text,
+  received_at timestamptz not null default now()
+);
+create table if not exists settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table plans add column if not exists sent_at timestamptz;
+alter table plans add column if not exists sent_communication_id int;
+alter table plans add column if not exists start_date_source text;
+alter table plans add column if not exists start_date_confirmed_at timestamptz;
+alter table plans add column if not exists auto_renew text not null default 'unknown';
+alter table plans add column if not exists renewal_policy text;
+alter table plans add column if not exists shopify_subscription_id text;
+alter table plans add column if not exists renews_at text;
+alter table plans add column if not exists renewal_of_plan_id int;
+alter table orders add column if not exists financial_status text;
+alter table orders add column if not exists fulfillment_status text;
+alter table orders add column if not exists cancelled_at timestamptz;
+alter table orders add column if not exists properties jsonb not null default '[]'::jsonb;
+alter table explorers add column if not exists track text
+`,
+  },
+  {
+    id: 4,
+    name: 'backfill existing records (properties, children on certificates, age bands, renewal defaults)',
+    run: backfill,
   },
 ];

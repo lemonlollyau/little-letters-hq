@@ -4,6 +4,7 @@ import { matchProduct, productLabel } from './products';
 import { findOrCreateExplorer, HttpError, missingForPlan, refreshPlanStatus, updatePlan, type ExplorerInput, type PlanPatch } from './plans';
 import { csvObjects } from './csv';
 import { todayAdelaide } from './packs';
+import { propsToDetails, startFromAnswer, toIsoDate, parseAgeBand } from './props';
 
 export type Address = { name?: string; address1?: string; address2?: string; suburb?: string; state?: string; postcode?: string; country?: string; phone?: string };
 
@@ -21,6 +22,8 @@ export type NormOrder = {
   note?: string;
   shipping?: Address;
   lines: NormLine[];
+  financial_status?: string;
+  fulfillment_status?: string;
   raw?: unknown;
 };
 
@@ -41,6 +44,8 @@ export function fromShopifyWebhook(o: any): NormOrder {
     currency: o.currency,
     note: [o.note, ...(o.note_attributes || []).map((a: any) => `${a.name}: ${a.value}`)].filter(Boolean).join('\n') || undefined,
     shipping: { name: sa.name, address1: sa.address1, address2: sa.address2, suburb: sa.city, state: sa.province_code || sa.province, postcode: sa.zip, country: sa.country_code, phone: sa.phone },
+    financial_status: o.financial_status || undefined,
+    fulfillment_status: o.fulfillment_status || undefined,
     lines: (o.line_items || []).map((li: any) => ({
       ref: String(li.id),
       title: [li.title, li.variant_title].filter(Boolean).join(' - '),
@@ -72,6 +77,8 @@ export function fromShopifyCsv(text: string): NormOrder[] {
         email: (r['Email'] || '').toLowerCase(),
         customer: { first_name: first || undefined, last_name: rest.join(' ') || undefined, phone: r['Phone'] || r['Shipping Phone'] || undefined },
         ordered_at: r['Paid at'] || r['Created at'] || undefined,
+        financial_status: r['Financial Status'] || undefined,
+        fulfillment_status: r['Fulfillment Status'] || undefined,
         total_cents: r['Total'] ? Math.round(Number(r['Total']) * 100) : undefined,
         currency: r['Currency'] || undefined,
         note: [r['Notes'], r['Note Attributes']].filter(Boolean).join('\n') || undefined,
@@ -88,49 +95,6 @@ export function fromShopifyCsv(text: string): NormOrder[] {
     }
   }
   return [...byName.values()];
-}
-
-// Line item properties the Shopify product forms send. On the live site (Dec 2026) they are:
-//   "Child's first name", "Age band" (e.g. "Ages 8–10 · Solo Adventurer"),
-//   "When should the first letter arrive?" ("As soon as possible" / "Postmarked 1 January (perfect for Christmas)"),
-//   "Adventure start date" (YYYY-MM-DD, gifts), "Gift from", "Gift message".
-function propsToDetails(props: Record<string, string>) {
-  const get = (re: RegExp) => Object.entries(props).find(([k]) => re.test(k))?.[1]?.trim() || undefined;
-  return {
-    child: get(/child|explorer|recipient.*name|kid/i),
-    ageBand: get(/age band|age group|ages/i),
-    age: get(/^age$|child.*age|how old/i),
-    start: get(/start|arrive|first letter|postmark/i),
-    from: get(/\bfrom\b|giver/i),
-    message: get(/message|note/i),
-  };
-}
-
-// Turns a start-date answer into YYYY-MM-DD. "As soon as possible" = the order date;
-// "Postmarked 1 January" = the next 1 January after the order; a date is used as given.
-function startFromAnswer(answer: string | undefined, orderDate: string): string | undefined {
-  if (!answer) return undefined;
-  const iso = answer.match(/(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return iso[0];
-  if (/soon|asap|straight away|immediately|\bnow\b/i.test(answer)) return orderDate;
-  const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-  const m = answer.toLowerCase().match(new RegExp(`(\\d{1,2})\\s*(${months.join('|')})`));
-  if (m) {
-    const mo = months.indexOf(m[2]) + 1;
-    const [oy, om, od] = orderDate.split('-').map(Number);
-    const day = Number(m[1]);
-    const year = mo < om || (mo === om && day < od) ? oy + 1 : oy;
-    return `${year}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  }
-  return toIsoDate(answer);
-}
-
-function toIsoDate(s?: string) {
-  if (!s) return undefined;
-  const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return m[0];
-  const d = new Date(s);
-  return isNaN(+d) ? undefined : d.toISOString().slice(0, 10);
 }
 
 async function upsertCustomer(o: NormOrder) {
@@ -161,10 +125,12 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
   if (existing) return { order_number: o.order_number, order_id: existing.id, duplicate: true, plans: [], unmapped: [], renewals: [] };
 
   const cust = await upsertCustomer(o);
+  const lineProps = o.lines.flatMap((l) => Object.entries(l.properties).map(([name, value]) => ({ line: l.title, name, value: String(value).trim() })));
   const order = (await one(
-    `insert into orders (shopify_order_id, order_number, customer_id, source, total_cents, currency, note, ordered_at, raw)
-     values ($1,$2,$3,$4,$5,$6,$7,coalesce($8::timestamptz, now()),$9) returning *`,
-    [o.shopify_order_id ?? null, o.order_number, cust.id, o.source, o.total_cents ?? null, o.currency ?? null, o.note ?? null, o.ordered_at ?? null, o.raw ? JSON.stringify(o.raw) : null],
+    `insert into orders (shopify_order_id, order_number, customer_id, source, total_cents, currency, note, ordered_at, raw, financial_status, fulfillment_status, properties)
+     values ($1,$2,$3,$4,$5,$6,$7,coalesce($8::timestamptz, now()),$9,$10,$11,$12) returning *`,
+    [o.shopify_order_id ?? null, o.order_number, cust.id, o.source, o.total_cents ?? null, o.currency ?? null, o.note ?? null, o.ordered_at ?? null, o.raw ? JSON.stringify(o.raw) : null,
+     o.financial_status ?? null, o.fulfillment_status ?? null, JSON.stringify(lineProps)],
   ))!;
   const orderDate = toIsoDate(o.ordered_at) ?? today();
   const ship = o.shipping ?? {};
@@ -200,17 +166,22 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
         }
       }
       const startDefault = rule.series === 'christmas-2026' ? orderDate : rule.gift ? null : orderDate;
+      const fromAnswer = startFromAnswer(det.start, orderDate);
+      const startSource = fromAnswer ? 'shopify' : startDefault ? 'default' : null;
+      const renews = rule.key === 'annual-explorer' || rule.key === 'monthly-explorer';
       const plan = (await one(
         `insert into plans (order_id, customer_id, product_key, series_key, line_ref, is_gift, gift_from, gift_message, start_date, packs_total,
-            ship_to_name, address1, address2, suburb, state, postcode, country)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning *`,
-        [order.id, cust.id, rule.key, rule.series, `${o.shopify_order_id ?? o.order_number}:${line.ref}:${k}`, rule.gift, det.from ?? null, det.message ?? null,
-         startFromAnswer(det.start, orderDate) ?? startDefault, rule.packs,
-         ship.name ?? null, ship.address1 ?? null, ship.address2 ?? null, ship.suburb ?? null, ship.state ? String(ship.state).toUpperCase() : null, ship.postcode ?? null, ship.country || 'AU'],
+            ship_to_name, address1, address2, suburb, state, postcode, country, start_date_source, auto_renew, renewal_policy)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) returning *`,
+        [order.id, cust.id, rule.key, rule.series, `${o.shopify_order_id ?? o.order_number}:${line.ref}:${k}`, rule.gift || !!det.from, det.from ?? null, det.message ?? null,
+         fromAnswer ?? startDefault, rule.packs,
+         ship.name ?? null, ship.address1 ?? null, ship.address2 ?? null, ship.suburb ?? null, ship.state ? String(ship.state).toUpperCase() : null, ship.postcode ?? null, ship.country || 'AU',
+         startSource, renews ? 'yes' : 'no', renews ? 'shopify_subscription' : 'none'],
       ))!;
       created.push(plan.id);
       if (det.child) {
-        const ex = await findOrCreateExplorer(cust.id, { first_name: det.child, age: det.age ? Number(det.age) || null : null, age_band: det.ageBand ?? null }, actor);
+        const band = parseAgeBand(det.ageBandRaw);
+        const ex = await findOrCreateExplorer(cust.id, { first_name: det.child, age: det.age ? Number(det.age) || null : null, age_band: band.age_band, track: band.track }, actor);
         await q(`update plans set explorer_id = $2 where id = $1`, [plan.id, ex.id]);
       }
     }
@@ -223,7 +194,7 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
       if (xmas) { await q(`update plans set voice_message = true where id = $1`, [xmas.id]); continue; }
     }
     const plan = (await one(
-      `insert into plans (order_id, customer_id, product_key, series_key, line_ref, status, is_gift, voice_message) values ($1,$2,$3,'digital',$4,'to_do',$5,$6) returning id`,
+      `insert into plans (order_id, customer_id, product_key, series_key, line_ref, status, is_gift, voice_message, auto_renew, renewal_policy) values ($1,$2,$3,'digital',$4,'to_do',$5,$6,'no','none') returning id`,
       [order.id, cust.id, d.key, `${o.shopify_order_id ?? o.order_number}:${d.ref}`, d.key === 'certificate', d.key === 'voice-message'],
     ))!;
     if (d.child) {
@@ -254,6 +225,10 @@ export type PersonaliseInput = {
   letter_ending?: 'A' | 'B';
   ship_to?: Address;
   notes?: string;
+  start_date_source?: string;
+  start_date_confirmed?: boolean;
+  confirm_change?: boolean;
+  communication_id?: number;
 };
 
 export async function findOrder(ref: string) {
@@ -282,13 +257,19 @@ export async function personaliseOrder(orderRef: string, input: PersonaliseInput
   if (input.voice_url != null) { patch.voice_url = input.voice_url; patch.voice_message = true; }
   if (input.letter_ending) patch.letter_ending = input.letter_ending;
   if (input.notes != null) patch.notes = input.notes;
+  if (input.start_date_source) patch.start_date_source = input.start_date_source;
+  if (input.start_date_confirmed != null) patch.start_date_confirmed = input.start_date_confirmed;
+  if (input.confirm_change != null) patch.confirm_change = input.confirm_change;
+  if (input.communication_id != null) patch.communication_id = input.communication_id;
   if (input.ship_to) {
     const s = input.ship_to;
     Object.assign(patch, { ship_to_name: s.name, address1: s.address1, address2: s.address2 ?? '', suburb: s.suburb, state: s.state, postcode: s.postcode, country: s.country || 'AU' });
   }
   const out = [];
   for (const p of plans) {
-    const updated = await updatePlan(p.id, patch, input.explorer, actor);
+    const band = parseAgeBand((input.explorer as any).age_band ?? (input.explorer as any).age_band_raw);
+    const ex: ExplorerInput = { ...input.explorer, age_band: band.age_band ?? undefined, track: (input.explorer as any).track ?? band.track ?? undefined };
+    const updated = await updatePlan(p.id, patch, ex, actor);
     out.push({ plan_id: p.id, product: p.product_key, status: updated?.status, missing: missingForPlan(updated) });
   }
   return { order_number: order.order_number, plans: out };

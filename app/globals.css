@@ -28,10 +28,14 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);verti
 th{background:#f3ecdf;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#6d5744}
 tr:last-child td{border-bottom:0}
 .pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12px;font-weight:600;background:#eee6d6;color:#5d4933;white-space:nowrap}
-.pill.awaiting_details,.pill.to_do,.pill.warn{background:#fbe4da;color:var(--bad)}
+.pill.awaiting_details,.pill.to_do,.pill.warn,.pill.open,.pill.waiting_on_indy,.pill.pending_approval,.pill.drafted{background:#fbe4da;color:var(--bad)}
+.pill.file_ready,.pill.approved,.pill.waiting_on_purchaser,.pill.awaiting_reply{background:#f6ecc9;color:#6b5312}
+.pill.sent,.pill.resolved,.pill.received{background:#e2ecd9;color:var(--good)}
+.pill.skipped{background:#e4e1dc;color:#666}
+.pill.in{background:#e3ecf4;color:#2e5170}.pill.out{background:#efe7d8}
 .pill.active,.pill.posted,.pill.done{background:#e2ecd9;color:var(--good)}
 .pill.scheduled{background:#efe9dc}
-.pill.in_run,.pill.printed,.pill.open{background:#f6ecc9;color:#6b5312}
+.pill.in_run,.pill.printed{background:#f6ecc9;color:#6b5312}
 .pill.cancelled,.pill.complete{background:#e4e1dc;color:#666}
 .btn,button.btn{display:inline-block;background:var(--esp);color:#fff;border:0;border-radius:7px;padding:9px 14px;font:600 14px system-ui;cursor:pointer;text-decoration:none}
 .btn.light{background:#efe7d8;color:var(--esp)}
@@ -51,3 +55,6 @@ input[type=checkbox]{width:auto}
 code{background:#efe7d8;padding:1px 5px;border-radius:4px;font-size:13px}
 .login{max-width:380px;margin:12vh auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:28px}
 @media(max-width:820px){.shell{display:block}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.side .brand{width:100%}.grid2{grid-template-columns:1fr}main.content{padding:18px}}
+
+.md h1{font-size:30px}.md h2{font-size:22px;margin-top:1.4em}.md h3{font-size:18px}.md pre{background:#f3ecdf;padding:10px 12px;border-radius:8px;overflow:auto;font-size:13px}.md table{margin:8px 0}.md li{margin:2px 0}
+.side .count{background:#D1AE68;color:#493127;border-radius:20px;padding:0 7px;font-size:12px;font-weight:700;margin-left:6px}

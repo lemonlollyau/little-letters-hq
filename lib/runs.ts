@@ -5,6 +5,8 @@ import type { Pack } from './packs/types';
 import { productLabel } from './products';
 import { HttpError, completeIfDone } from './plans';
 import { sendKlaviyoEvent } from './klaviyo';
+import { getCalendar } from './settings';
+import { cutoffFor, type CutoffInfo } from './cutoffs';
 
 const today = () => todayAdelaide();
 
@@ -30,11 +32,13 @@ export type Recipient = {
   due_date: string;
   status: string;
   email_status: string | null;
+  tracking_number?: string | null;
+  cutoff?: CutoffInfo;
   warnings: string[];
 };
 
 const RECIPIENT_SQL = `
-  select s.id as shipment_id, s.pack_key, s.due_date, s.status, s.seq, s.kind, s.email_status, s.posted_at,
+  select s.id as shipment_id, s.pack_key, s.due_date, s.status, s.seq, s.kind, s.email_status, s.posted_at, s.tracking_number,
          p.id as plan_id, p.product_key, p.series_key, p.is_gift, p.gift_from, p.letter_ending, p.voice_message, p.voice_url,
          p.ship_to_name, p.address1, p.address2, p.suburb, p.state, p.postcode, p.country, p.order_id, p.explorer_id, p.customer_id,
          e.first_name as child, e.explorer_no,
@@ -91,6 +95,7 @@ export async function toRecipient(r: any): Promise<Recipient> {
     due_date: String(r.due_date).slice(0, 10),
     status: r.status,
     email_status: r.email_status ?? null,
+    tracking_number: r.tracking_number ?? null,
     warnings,
   };
 }
@@ -106,9 +111,20 @@ export async function shipmentRecipients(ids: number[]) {
 }
 
 // Shipments that could go in a run: plan active, pack content ready, due on or before the date.
+// Each row carries its address and a cut-off flag, sorted tightest first.
 export async function dueShipments(dueBy: string): Promise<any[]> {
   const rows = await q(`${RECIPIENT_SQL} where s.status = 'scheduled' and p.status = 'active' and s.due_date <= $1 order by s.due_date, s.id`, [dueBy]);
-  return rows.map((r) => ({ ...r, ready: !!getPack(r.pack_key)?.ready }));
+  const cal = await getCalendar();
+  const t = today();
+  return rows
+    .map((r: any) => ({ ...r, ready: !!getPack(r.pack_key)?.ready, cutoff: cutoffFor(cal, t, String(r.due_date).slice(0, 10), r.state, r.postcode) }))
+    .sort((a: any, b: any) => a.cutoff.urgency - b.cutoff.urgency || String(a.due_date).localeCompare(String(b.due_date)));
+}
+
+export async function withCutoffs<T extends { due_date: string; ship: { state: string; postcode: string }; status: string }>(list: T[]) {
+  const cal = await getCalendar();
+  const t = today();
+  return list.map((r) => ({ ...r, cutoff: ['posted', 'cancelled'].includes(r.status) ? undefined : cutoffFor(cal, t, r.due_date, r.ship.state, r.ship.postcode) }));
 }
 
 export async function createRun(input: { due_by?: string; pack_keys?: string[]; shipment_ids?: number[]; name?: string }, actor = 'hq') {
@@ -139,7 +155,7 @@ export async function getRun(runId: number) {
   const run = await one(`select * from runs where id = $1`, [runId]);
   if (!run) throw new HttpError(404, `Run ${runId} not found`);
   const rows = await q(`${RECIPIENT_SQL} where s.run_id = $1 order by s.pack_key, s.id`, [runId]);
-  const recips = await Promise.all(rows.map(toRecipient));
+  const recips = await withCutoffs(await Promise.all(rows.map(toRecipient)));
   const byPack = new Map<string, Recipient[]>();
   for (const r of recips) {
     if (!byPack.has(r.pack_key)) byPack.set(r.pack_key, []);

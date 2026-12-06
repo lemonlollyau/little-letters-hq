@@ -8,7 +8,7 @@ export function actorOf(req: NextRequest | Request) {
   if (h.get('authorization')?.toLowerCase().startsWith('bearer ')) {
     return `agent:${(h.get('x-actor') || 'api').replace(/[^\w.@ -]/g, '').slice(0, 40)}`;
   }
-  return 'hq';
+  return process.env.HQ_USER_NAME || 'indy';
 }
 
 export function handle<C = any>(fn: (req: NextRequest, ctx: C) => Promise<unknown>) {

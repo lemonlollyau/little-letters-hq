@@ -19,10 +19,10 @@ async function api(path, opts = {}) {
   return { status: res.status, body: ct.includes('json') ? await res.json() : await res.text(), headers: res.headers };
 }
 
-async function webhook(order) {
+async function webhook(order, topic = 'orders/paid') {
   const raw = JSON.stringify(order);
   const sig = createHmac('sha256', SECRET).update(raw).digest('base64');
-  const res = await fetch(`${BASE}/api/webhooks/shopify`, { method: 'POST', body: raw, headers: { 'content-type': 'application/json', 'x-shopify-topic': 'orders/paid', 'x-shopify-hmac-sha256': sig } });
+  const res = await fetch(`${BASE}/api/webhooks/shopify`, { method: 'POST', body: raw, headers: { 'content-type': 'application/json', 'x-shopify-topic': topic, 'x-shopify-hmac-sha256': sig } });
   return { status: res.status, body: await res.json() };
 }
 
@@ -89,7 +89,7 @@ for (const o of [grandma, parent, xmasOnly, annual]) {
   check(r.status === 200 && r.body.imported === 3, `orders.json import: ${r.body.imported} imported, unpaid skipped`);
   const p1 = (await api(`/api/v1/orders/${encodeURIComponent(j1.name)}`)).body.plans;
   const ae = p1.find((p) => p.product_key === 'annual-explorer');
-  check(ae?.child === 'Lily' && ae?.start_date === '2027-01-01' && ae?.status === 'active' && ae?.age_band === 'Ages 8–10 · Solo Adventurer', `"Postmarked 1 January" -> start ${ae?.start_date}, child ${ae?.child}, ${ae?.status}`);
+  check(ae?.child === 'Lily' && ae?.start_date === '2027-01-01' && ae?.status === 'active' && ae?.age_band === '8-10' && ae?.track === 'solo-adventurer', `"Postmarked 1 January" -> start ${ae?.start_date}, child ${ae?.child}, ${ae?.status}`);
   check(p1.some((p) => p.product_key === 'certificate' && p.child === 'Lily' && p.status === 'to_do'), 'certificate becomes a to-do with the child name');
   const p2 = (await api(`/api/v1/orders/${encodeURIComponent(j2.name)}`)).body.plans[0];
   check(p2.start_date === '2026-11-24' && p2.status === 'active', `"As soon as possible" -> start ${p2.start_date} (order date)`);
@@ -161,6 +161,131 @@ check(again.body.results?.[0]?.status === 'already posted', 'posting twice does 
 const cust = await api(`/api/v1/customers?q=${encodeURIComponent(grandma.email)}`);
 const c = await api(`/api/v1/customers/${cust.body.customers[0].id}`);
 check(c.body.shipments.some((x) => x.status === 'posted') && c.body.activity.length > 3, `CRM: ${c.body.first_name} has ${c.body.shipments.length} envelopes and ${c.body.activity.length} timeline entries`);
+
+
+// 8. CRM features (communications, drafts, questions, files, history, contacts, webhooks)
+console.log('\nCRM features');
+{
+  const grandmaCust = (await api(`/api/v1/customers?email=${encodeURIComponent(grandma.email)}`)).body.customers;
+  check(grandmaCust.length === 1, 'exact email lookup finds one customer');
+  check((await api('/api/v1/customers?email=nobody@example.com')).body.customers.length === 0, 'exact email lookup with an unknown email returns none (not everyone)');
+  const cid = grandmaCust[0].id;
+  const gOrder = (await api(`/api/v1/orders/${encodeURIComponent(grandma.name)}`)).body;
+  const giftPlan = gOrder.plans.find((p) => p.product_key === 'annual-gift');
+
+  // communications
+  const msg = { customer_email: grandma.email, direction: 'in', inbox: 'pip@littlelettersclub.com.au', gmail_message_id: `m-${stamp}`, gmail_thread_id: `t-${stamp}`,
+    occurred_at: '2026-12-05T00:03:00+10:30', subject: 'Does the gift renew?', from_email: grandma.email, to_email: 'pip@littlelettersclub.com.au', summary: 'Asked whether the gift auto-renews.', status: 'awaiting_reply', plan_id: giftPlan.id };
+  const c1 = await api('/api/v1/communications', { method: 'POST', body: JSON.stringify(msg) });
+  check(c1.status === 200 && c1.body.created === true && c1.body.communication.customer_id === cid, 'log inbound email (customer found by email)');
+  const c2 = await api('/api/v1/communications', { method: 'POST', body: JSON.stringify(msg) });
+  check(c2.body.created === false && c2.body.communication.id === c1.body.communication.id, 'logging the same Gmail message again does not duplicate');
+  const bad = await api('/api/v1/communications', { method: 'POST', body: JSON.stringify({ direction: 'sideways', customer_id: cid }) });
+  check(bad.status === 400, 'bad direction rejected');
+
+  // drafts
+  const d = await api('/api/v1/drafts', { method: 'POST', body: JSON.stringify({ customer_id: cid, plan_id: giftPlan.id, inbox: 'pip@littlelettersclub.com.au', gmail_draft_id: `r-${stamp}`, gmail_thread_id: `t-${stamp}`, to_email: grandma.email, subject: 'Re: Does the gift renew?', summary: 'No, gifts are one year only.' }) });
+  check(d.body.created && d.body.communication.status === 'pending_approval', 'draft queued as pending_approval');
+  const d2 = await api('/api/v1/drafts', { method: 'POST', body: JSON.stringify({ customer_id: cid, inbox: 'pip@littlelettersclub.com.au', gmail_draft_id: `r-${stamp}`, summary: 'No, gifts are one year only. Edited.' }) });
+  check(d2.body.created === false && d2.body.communication.summary.endsWith('Edited.'), 'draft upsert by gmail_draft_id updates the same row');
+  const pend = await api('/api/v1/drafts?status=pending_approval');
+  check(pend.body.drafts.some((x) => x.id === d.body.communication.id), 'draft listed as waiting for Indy');
+  const appr = await api(`/api/v1/drafts/${d.body.communication.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
+  check(appr.body.draft.status === 'approved' && appr.body.draft.approved_at, 'approve records the decision (no send)');
+  const sent = await api(`/api/v1/communications/${d.body.communication.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'sent', gmail_message_id: `s-${stamp}` }) });
+  check(sent.body.communication.status === 'sent' && sent.body.communication.gmail_message_id === `s-${stamp}`, 'Pip marks the draft sent with the sent message id');
+
+  // questions
+  const qn = { customer_id: cid, plan_id: giftPlan.id, type: 'auto_renew_question', question: 'Does the gift auto-renew?', status: 'waiting_on_indy', source_communication_id: c1.body.communication.id };
+  const q1 = await api('/api/v1/questions', { method: 'POST', body: JSON.stringify(qn) });
+  const q2 = await api('/api/v1/questions', { method: 'POST', body: JSON.stringify(qn) });
+  check(q1.body.created && q2.body.created === false, 'question opened once (no duplicate)');
+  const sum1 = (await api('/api/v1/summary')).body;
+  check(sum1.needs_indy >= 1, `summary needs_indy = ${sum1.needs_indy}`);
+  const q3 = await api(`/api/v1/questions/${q1.body.question.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'resolved', resolution: 'Gifts are one year only' }) });
+  check(q3.body.question.status === 'resolved' && q3.body.question.resolved_at, 'question resolved');
+
+  // files and digital sent state
+  const lilyOrder = (await api(`/api/v1/orders/${encodeURIComponent('#T' + stamp + '6')}`)).body;
+  const cert = lilyOrder.plans.find((p) => p.product_key === 'certificate');
+  const noFile = await api(`/api/v1/plans/${cert.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'sent' }) });
+  check(noFile.status === 409, 'certificate cannot be marked sent without a file');
+  const fd = new FormData();
+  fd.append('file', new Blob(['%PDF-1.4\n% test certificate\n'], { type: 'application/pdf' }), 'Lily-Certificate.pdf');
+  fd.append('kind', 'certificate');
+  const up = await fetch(`${BASE}/api/v1/plans/${cert.id}/files`, { method: 'POST', body: fd, headers: { authorization: `Bearer ${KEY}`, 'x-actor': 'smoke-test' } });
+  const upj = await up.json();
+  check(up.status === 200 && upj.status === 'file_ready', `certificate uploaded -> ${upj.status}`);
+  const dl = await fetch(BASE + upj.url, { headers: { authorization: `Bearer ${KEY}` } });
+  check(dl.status === 200 && (await dl.text()).startsWith('%PDF'), 'certificate downloads');
+  const before = (await api('/api/v1/summary')).body.digital_to_do;
+  const markSent = await api(`/api/v1/plans/${cert.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'sent' }) });
+  const after = (await api('/api/v1/summary')).body.digital_to_do;
+  check(markSent.body.status === 'sent' && markSent.body.sent_at && after === before - 1, `marked sent; digital to-do ${before} -> ${after}`);
+
+  // explorer fields
+  const ex = (await api('/api/v1/explorers?q=lily')).body.explorers[0];
+  const exu = await api(`/api/v1/explorers/${ex.id}`, { method: 'PATCH', body: JSON.stringify({ age: 9, birthday: '2017-03-02' }) });
+  check(exu.body.explorer.age === 9 && exu.body.explorer.age_band === '8-10' && exu.body.explorer.track === 'solo-adventurer', 'explorer age saved; band/track from checkout kept');
+
+  // address history
+  const addrPatch = await api(`/api/v1/plans/${giftPlan.id}`, { method: 'PATCH', body: JSON.stringify({ ship_to: { name: 'Charlie Hughes', address1: '1 New Street', suburb: 'Glenelg', state: 'SA', postcode: '5045' }, communication_id: c1.body.communication.id }) });
+  check(addrPatch.body.address_history.some((h) => h.old_value.address1 === '12 Shell Street' && h.new_value.address1 === '1 New Street'), 'address change keeps the old address');
+
+  // start date confirmation guard
+  await api(`/api/v1/plans/${giftPlan.id}`, { method: 'PATCH', body: JSON.stringify({ start_date_confirmed: true }) });
+  const blocked = await api(`/api/v1/plans/${giftPlan.id}`, { method: 'PATCH', body: JSON.stringify({ start_date: '2027-02-01' }) });
+  check(blocked.status === 409, 'confirmed start date is protected');
+  const allowed = await api(`/api/v1/plans/${giftPlan.id}`, { method: 'PATCH', body: JSON.stringify({ start_date: '2027-02-01', confirm_change: true }) });
+  check(allowed.status === 200 && allowed.body.start_date === '2027-02-01' && allowed.body.start_date_history.length === 1 && allowed.body.start_date_source === 'purchaser_email', 'start date changed with confirm_change; history and source recorded');
+  check(allowed.body.auto_renew === 'no' && allowed.body.renewal_policy === 'none', 'gift defaults to no auto-renew');
+
+  // contacts
+  const con = await api(`/api/v1/customers/${cid}`, { method: 'PATCH', body: JSON.stringify({ add_contact: { name: 'Jessie', email: `jessie${stamp}@example.com`, role: 'correspondent', is_primary_email: true } }) });
+  check(con.body.contacts.length === 1, 'contact added');
+  check((await api(`/api/v1/customers?email=jessie${stamp}@example.com`)).body.customers[0]?.id === cid, 'exact lookup by contact email finds the purchaser');
+  const full = await api(`/api/v1/customers/${cid}`);
+  check(full.body.communications.length === 2 && Array.isArray(full.body.open_questions) && full.body.plan_changes.length >= 2, `customer record has communications (${full.body.communications.length}), questions, history (${full.body.plan_changes.length})`);
+  const act = await api(`/api/v1/activity?customer_id=${cid}&type=email.*`);
+  check(act.body.activity.length >= 2 && act.body.activity.every((a) => a.type.startsWith('email.')), 'activity filter by customer and email.* type');
+
+  // queue flags
+  const prev2 = await api(`/api/v1/runs?preview=2027-12-31`);
+  const anyRow = prev2.body.shipments[0];
+  check(anyRow && 'cutoff_flag' in anyRow && 'state' in anyRow && 'suburb' in anyRow, `queue rows carry address + cutoff_flag (first: ${anyRow?.child}, ${anyRow?.state}, ${anyRow?.cutoff_flag})`);
+
+  // settings
+  const cal = await api('/api/v1/settings/cutoffs');
+  const cal2 = await api('/api/v1/settings/cutoffs', { method: 'PATCH', body: JSON.stringify({ ...cal.body.calendar, christmas_orders_close: '2026-12-11' }) });
+  check(cal2.status === 200 && cal2.body.calendar.letter_cutoffs.length >= 1, 'posting calendar read and saved');
+
+  // webhooks: test ping, cancel, refund, duplicate
+  const pingRaw = '{"id":820982911946154508,"name":"#9999","email":"jon@example.com","financial_status":"paid","line_items":[]}';
+  const pingRes = await fetch(`${BASE}/api/webhooks/shopify`, { method: 'POST', body: pingRaw, headers: { 'content-type': 'application/json', 'x-shopify-topic': 'orders/paid', 'x-shopify-hmac-sha256': createHmac('sha256', SECRET).update(pingRaw).digest('base64') } });
+  const ping = { body: await pingRes.json() };
+  check(ping.body.test === true, 'Shopify test notification logged and ignored');
+  const canc = await webhook({ ...annual, cancelled_at: new Date().toISOString(), cancel_reason: 'customer', financial_status: 'refunded' }, 'orders/cancelled');
+  check(canc.body.ok && canc.body.paused_plans >= 1, `cancelled order: ${canc.body.paused_plans} plan(s) paused`);
+  const ref = await webhook({ id: Number(`8${stamp}`), order_id: xmasOnly.id, note: 'customer changed mind', transactions: [{ kind: 'refund', status: 'success', amount: '47.90' }] }, 'refunds/create');
+  const ref2 = await webhook({ id: Number(`8${stamp}`), order_id: xmasOnly.id, transactions: [{ kind: 'refund', status: 'success', amount: '47.90' }] }, 'refunds/create');
+  check(ref.body.ok && ref2.body.duplicate === true, 'refund recorded once');
+  const qs = await api('/api/v1/questions?open=1');
+  check(qs.body.questions.filter((k) => k.type === 'shopify_change').length >= 2, 'cancel and refund opened Needs Indy questions');
+  const dupHook = await webhook(grandma);
+  check(dupHook.body.ok === true && dupHook.body.duplicate === true, 'repeat order webhook returns ok + duplicate');
+  const sync = await api('/api/v1/sync/shopify-status');
+  check(sync.body.recent_webhooks.length >= 3 && sync.body.last_webhook_ok, 'webhook log visible in sync status');
+
+  // reports, exports, backfill
+  const rep = await api('/api/v1/reports/summary?from=2026-01-01&to=2027-12-31');
+  check(rep.status === 200 && rep.body.orders >= 4, `report: ${rep.body.orders} orders, ${rep.body.envelopes_posted} posted, ${rep.body.emails_in} email(s) in`);
+  for (const n of ['customers', 'plans', 'shipments', 'communications', 'questions']) {
+    const r = await fetch(`${BASE}/api/v1/exports/${n}.csv`, { headers: { authorization: `Bearer ${KEY}` } });
+    check(r.status === 200 && (await r.text()).split('\n').length > 1, `export ${n}.csv`);
+  }
+  const bf = await api('/api/v1/maintenance/backfill', { method: 'POST' });
+  check(bf.status === 200, `backfill ran (${bf.body.changes?.length ?? 0} change(s))`);
+}
 
 console.log(fails ? `\n${fails} check(s) failed` : '\nAll checks passed');
 process.exit(fails ? 1 : 0);

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { dueShipments } from '@/lib/runs';
 import { listRuns } from '@/lib/crm';
 import { getPack } from '@/lib/packs';
-import { Pill, fmtDate } from '@/components/ui';
+import { Pill, fmtDate, CutoffPill } from '@/components/ui';
 import CreateRun from '@/components/CreateRun';
 
 import { todayAdelaide } from '@/lib/packs';
@@ -24,11 +24,13 @@ export default async function Runs({ searchParams }: { searchParams: Promise<{ d
       <div className="grid2">
         <CreateRun key={due} packs={packs} defaultDue={due} />
         <div className="panel">
-          <h3>Due by {fmtDate(due)}</h3>
+          <h3>Due by {fmtDate(due)} <span className="small muted">(most urgent first)</span></h3>
           {queue.length === 0 ? <p className="muted">Nothing due.</p> : (
-            <table><thead><tr><th>Child</th><th>Envelope</th><th>Due</th></tr></thead><tbody>
-              {queue.slice(0, 40).map((r) => (
-                <tr key={r.shipment_id}><td><Link href={`/plans/${r.plan_id}`}>{r.child}</Link></td><td>{getPack(r.pack_key)?.title ?? r.pack_key}{!r.ready && <div className="err small">content not built yet</div>}</td><td>{fmtDate(r.due_date)}</td></tr>
+            <table><thead><tr><th>Child</th><th>Envelope</th><th>Ships to</th><th>Due / cut-off</th></tr></thead><tbody>
+              {queue.slice(0, 60).map((r) => (
+                <tr key={r.shipment_id}><td><Link href={`/plans/${r.plan_id}`}>{r.child}</Link></td><td className="small">{getPack(r.pack_key)?.title ?? r.pack_key}{!r.ready && <div className="err">content not built yet</div>}</td>
+                  <td className="small">{r.ship_to_name}<br />{r.suburb} <b>{r.state}</b> {r.postcode}</td>
+                  <td className="small">{fmtDate(r.due_date)}<div><CutoffPill c={r.cutoff} /></div></td></tr>
               ))}
             </tbody></table>
           )}

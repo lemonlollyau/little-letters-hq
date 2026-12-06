@@ -13,7 +13,7 @@ export const GET = handle(async (_req, ctx: { params: Promise<{ id: string }> })
       print_items: p.pack.items.map((i) => ({ ...i, url: `${base}/${p.key}/${i.key}` })),
       laser: p.pack.laser ?? [],
       pick_list: p.pick,
-      envelopes: p.recipients.map((x) => ({ shipment_id: x.shipment_id, plan_id: x.plan_id, child: x.name, status: x.status, ship_to: x.ship, warnings: x.warnings })),
+      envelopes: p.recipients.map((x) => ({ shipment_id: x.shipment_id, plan_id: x.plan_id, child: x.name, status: x.status, ship_to: x.ship, tracking_number: x.tracking_number, email_status: x.email_status, cutoff_flag: x.cutoff?.cutoff_flag ?? null, cutoff_date: x.cutoff?.cutoff_date ?? null, regional: x.cutoff?.regional ?? false, warnings: x.warnings })),
     })),
   };
 });

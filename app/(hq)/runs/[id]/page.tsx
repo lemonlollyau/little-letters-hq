@@ -59,7 +59,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               <h3>3. Post</h3>
               {!p.pack.notify && <p className="small muted">No purchaser email for this item (postcards are a surprise).</p>}
               <RunEnvelopes runId={id} packKey={p.key} notify={p.pack.notify}
-                envelopes={p.recipients.map((x) => ({ shipment_id: x.shipment_id, plan_id: x.plan_id, name: x.name, status: x.status, ship: x.ship, warnings: x.warnings, email_status: x.email_status, gift: x.is_gift, product: x.product_key }))} />
+                envelopes={p.recipients.map((x) => ({ shipment_id: x.shipment_id, plan_id: x.plan_id, name: x.name, status: x.status, ship: x.ship, warnings: x.warnings, email_status: x.email_status, gift: x.is_gift, product: x.product_key, tracking: x.tracking_number, cutoff: x.cutoff }))} />
             </div>
           </section>
         );

@@ -2,13 +2,15 @@
 
 This is the back office for **Little Letters Club** (littlelettersclub.com.au), a screen-free story subscription by post for children aged 6–10. Children receive personalised letters from **Pip the Postbunny** and journal pages from **Professor Theodore Finch** as they follow the trail of the **Lost Explorer Society**. Indy Gad runs it from Adelaide and makes every pack in-house (printer, Cricut, xTool M2 laser).
 
-HQ does five jobs:
+HQ is the CRM. It does seven jobs:
 
-1. **Takes in orders** from Shopify (webhook, or a CSV export as backup) and turns each one into a purchaser, a child and one or more plans.
-2. **Collects personalisation.** The Grok bot emails each purchaser after checkout and posts the child's details back through the API.
-3. **Schedules envelopes.** Every plan gets a list of envelopes with due dates, worked out from that child's own start date.
-4. **Generates print files.** A print run turns everything due into print-ready sheets, a pick list and laser files.
-5. **Records posting and emails purchasers.** Marking an envelope posted sends a Klaviyo event that emails the purchaser.
+1. **Takes in orders** from Shopify and turns each one into a purchaser, a child and one or more plans. Orders arrive by webhook, by pasting orders.json, or from a CSV export as a backup. Checkout answers (child's name, age band, start date, gift from and gift message) are read automatically.
+2. **Keeps the purchaser email log.** Pip, the Grok bot, logs every email in and out (`communications`) and feeds new facts into the customer and plan.
+3. **Holds the drafts queue.** Pip's drafts wait for Indy's yes. HQ records the decision but never sends email.
+4. **Keeps the Needs Indy list.** Open questions and blockers live in one place (`questions`).
+5. **Schedules envelopes.** Every plan gets a list of envelopes with due dates, worked out from that child's own start date.
+6. **Generates print files.** A print run turns everything due into print-ready sheets, a pick list and laser files. The queue is flagged against the posting calendar's cut-offs.
+7. **Records posting and certificates.** Marking an envelope posted sends a Klaviyo event that emails the purchaser. Certificate and voice files live on their plan, with a real sent state.
 
 Everything Indy can do in the HQ screens, an agent can do through the API.
 
@@ -35,6 +37,17 @@ Everything Indy can do in the HQ screens, an agent can do through the API.
 | Customer history (who got what, when) | `GET /api/v1/customers?q=…`, then `GET /api/v1/customers/{id}` |
 | Log a phone call or email | `PATCH /api/v1/customers/{id} { "add_note": "…" }` |
 | Add an order that didn't come through Shopify | `POST /api/v1/orders` |
+| Log a purchaser email (idempotent on inbox + Gmail message id) | `POST /api/v1/communications` |
+| Queue a draft for Indy / record approve or skip | `POST /api/v1/drafts`, `PATCH /api/v1/drafts/{id}` |
+| Needs Indy list | `GET /api/v1/questions?open=1`, `POST`, `PATCH /api/v1/questions/{id}` |
+| Certificate or voice file | `POST /api/v1/plans/{id}/files` (multipart), then `PATCH /api/v1/plans/{id} {"status":"sent"}` |
+| Exact customer lookup by email | `GET /api/v1/customers?email=` |
+| Child's age, band, track, spelling | `PATCH /api/v1/explorers/{id}` |
+| Posting calendar (cut-offs) | `GET`/`PATCH /api/v1/settings/cutoffs` |
+| Shopify sync health | `GET /api/v1/sync/shopify-status` |
+| Backups | `GET /api/v1/exports/{customers,plans,shipments,communications,questions}.csv` |
+
+Pip's full routine is in `docs/grok-bot.md`. It's also readable in HQ under **Docs**.
 
 ### Personalising an order (Grok bot)
 
@@ -98,7 +111,40 @@ Each child gets an Explorer No. the first time a Season One plan becomes active 
 
 ### Statuses
 
-- **Plan:** `awaiting_details` → `active` → `complete`. A plan can also be `paused` or `cancelled`. Digital items are `to_do` → `done`.
+- **Plan:** `awaiting_details` → `active` → `complete`. A plan can also be `paused` or `cancelled`.
+- **Digital item (certificate, voice message):** `to_do` → `file_ready` (once a file is uploaded) → `sent` → `done`. `sent` and `done` need a file, a `voice_url` or a `sent_communication_id`.
+- **Communication:** `received`, `awaiting_reply`, `drafted`, `pending_approval`, `approved`, `sent` or `skipped`.
+- **Question:** `open`, `waiting_on_purchaser`, `waiting_on_indy` or `resolved`.
+
+### History and protection
+
+- Changing a plan's address or start date keeps the old value in `plan_changes`, shown on the plan and customer pages.
+- A start date with `start_date_confirmed_at` set can only be changed with `confirm_change: true`.
+- `start_date_source` records where the date came from: `shopify`, `purchaser_email`, `indy` or `default`.
+
+### Renewals
+
+- `auto_renew` is `yes`, `no` or `unknown`. Gifts default to `no`, with `renewal_policy` `none`. Annual and Monthly Explorer default to `yes`, with `shopify_subscription`.
+- Link a renewal order to its earlier plan with `renewal_of_plan_id`.
+
+### Shopify webhooks
+
+All Shopify webhooks go to `/api/webhooks/shopify`, signed with `SHOPIFY_WEBHOOK_SECRET`.
+
+| Topic | What HQ does |
+|---|---|
+| `orders/paid` | Creates the order |
+| `orders/cancelled` | Pauses the order's plans and opens a question |
+| `refunds/create` | Records the refund and opens a question |
+| `orders/updated` | Updates payment and fulfilment status. A changed address opens a question. |
+
+- Shopify's "Send test" sample orders are logged and ignored.
+- Every call is written to `webhook_log`, which Setup shows.
+- HQ never cancels a plan on its own.
+
+### Posting calendar
+
+The cut-off dates live in Settings (`posting_calendar`), not in code. Update them each year from Australia Post's Christmas dates.
 - **Envelope (shipment):** `scheduled` → `in_run` → `printed` → `posted`, or `cancelled`.
 
 ### Purchaser emails (Klaviyo)

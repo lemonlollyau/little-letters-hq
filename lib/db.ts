@@ -37,7 +37,8 @@ async function migrate(run: Runner) {
   const done = new Set((await run(`select id from schema_migrations`)).map((r) => Number(r.id)));
   for (const m of MIGRATIONS) {
     if (done.has(m.id)) continue;
-    for (const stmt of m.sql.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean)) await run(stmt);
+    if (m.sql) for (const stmt of m.sql.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean)) await run(stmt);
+    if (m.run) await m.run(run);
     await run(`insert into schema_migrations (id, name) values ($1, $2) on conflict do nothing`, [m.id, m.name]);
   }
 }
