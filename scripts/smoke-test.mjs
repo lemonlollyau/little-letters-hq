@@ -191,7 +191,8 @@ for (const p of rd.body.packs) {
   check(ms.status === 200 && ms.html.includes('LANTERN POINT') && ms.html.includes('CODEBREAKER') && (ms.html.match(/<section class="paper/g) || []).length === 2, 'passport stamp + Society stickers: 6 children per sheet');
   const fb = await get('/print/preview/s1-01/founding-badge?names=Charlie');
   const fbGift = await get('/print/preview/s1-01/founding-badge?names=Charlie&product=annual-gift');
-  check(fb.html.includes('FOUNDING EXPLORER') && fbGift.html.includes('Nobody in this run needs this'), 'founding badge only for Annual Explorer');
+  const fb3 = await get('/print/preview/s1-01/founding-badge?names=Charlie&product=three-month-gift');
+  check(fb.html.includes('FOUNDING EXPLORER') && fbGift.html.includes('FOUNDING EXPLORER') && fb3.html.includes('Nobody in this run needs this'), 'founding badge for Annual Explorer and Annual Gift only');
 }
 {
   const res = await fetch(`${BASE}/api/v1/runs/${run.body.run.id}/addresses`, { headers: { authorization: `Bearer ${KEY}` } });

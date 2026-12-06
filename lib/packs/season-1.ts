@@ -83,7 +83,7 @@ const month1: Pack = {
     MAP_PIECES(1),
     MONTH_STICKERS(1),
     STICKERS,
-    { key: 'founding-badge', title: 'Founding Explorer badge (58 mm button badge, 12 per A4)', paper: 'A4, 90–120 gsm paper for the badge maker', personalised: true, onlyFor: ['annual-explorer'], howTo: 'Only Annual Explorer members get one. Each circle is the 58 mm badge face with bleed to 62 mm: cut on the dashed 62 mm circle and press. Keep the words inside the inner gold ring, which stays flat on the badge.' },
+    { key: 'founding-badge', title: 'Founding Explorer badge (58 mm button badge, 12 per A4)', paper: 'A4, 90–120 gsm paper for the badge maker', personalised: true, onlyFor: ['annual-explorer', 'annual-gift'], howTo: 'Annual Explorer and Annual Gift members get one. Each circle is the 58 mm badge face with bleed to 62 mm: cut on the dashed 62 mm circle and press. Keep the words inside the inner gold ring, which stays flat on the badge.' },
     ...MAIN_LABELS,
   ],
   laser: [
@@ -98,7 +98,7 @@ const month1: Pack = {
     { item: 'Lost Explorer Society sticker' },
     { item: 'Wooden membership card (from the laser sheet)' },
     { item: 'Wooden Codebreaker bookmark (from the laser sheet)' },
-    { item: 'Founding Explorer badge (58 mm button badge, printed in HQ)', onlyFor: ['annual-explorer'], note: 'Promised on the memberships page for Annual Explorer. Decide whether Annual Gift gets one too.' },
+    { item: 'Founding Explorer badge (58 mm button badge, printed in HQ)', onlyFor: ['annual-explorer', 'annual-gift'], note: 'Annual Explorer and Annual Gift members. Not 3-Month Gift or Monthly for now.' },
     { item: 'Wax seal on the C4 mailer' },
     PARENT_PICK,
     STICKER_PICK,
