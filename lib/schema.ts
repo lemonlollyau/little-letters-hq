@@ -123,4 +123,9 @@ create table activity (
 create index activity_customer on activity (customer_id, created_at desc)
 `,
   },
+  {
+    id: 2,
+    name: 'explorer age band',
+    sql: `alter table explorers add column if not exists age_band text`,
+  },
 ];

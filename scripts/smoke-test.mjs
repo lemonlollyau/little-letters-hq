@@ -69,6 +69,36 @@ for (const o of [grandma, parent, xmasOnly, annual]) {
   check(r.body.renewals?.length === 1, 'second Monthly Explorer order extends the existing plan');
 }
 
+// 3b. Import from Shopify orders.json with the live site's line item properties
+{
+  const sa = addr('Kim Lee', '5 Coral St', 'Cottesloe', 'WA', '6011');
+  const props = (pairs) => Object.entries(pairs).map(([name, value]) => ({ name, value }));
+  const j1 = order(6, `kim${stamp}@example.com`, ['Kim', 'Lee'], [
+    { title: 'Christmas Gift Certificate', props: props({ "Child's first name": 'Lily ' }) },
+    { title: 'Annual Explorer', props: props({ "Child's first name": 'Lily ', 'Age band': 'Ages 8–10 · Solo Adventurer', 'When should the first letter arrive?': 'Postmarked 1 January (perfect for Christmas)' }) },
+  ], sa, { created_at: '2026-12-03T00:27:00+10:30', processed_at: '2026-12-03T00:27:00+10:30' });
+  const j2 = order(7, `henley${stamp}@example.com`, ['Nic', 'Sedge'], [
+    { title: 'Annual Explorer', props: props({ "Child's first name": 'Henley', 'Age band': 'Ages 8–10 · Solo Adventurer', 'When should the first letter arrive?': 'As soon as possible' }) },
+  ], addr('Nic Sedge', '9 Palm Ave', 'Noosa', 'QLD', '4567'), { created_at: '2026-11-24T08:22:00+10:30', processed_at: '2026-11-24T08:22:00+10:30' });
+  const j3 = order(8, `ryker${stamp}@example.com`, ['Car', 'Schulz'], [
+    { title: 'Under-the-Tree Christmas Package', props: props({ "Child's first name": 'Ryker' }) },
+    { title: 'Annual Gift', props: props({ "Child's first name": 'Ryker', 'Age band': 'Ages 6–7 · Parent Partnered', 'Adventure start date': '2027-01-01', 'Gift from': 'Mama and Dada' }) },
+  ], addr('Car Schulz', '3 Gum Rd', 'Toowoomba', 'QLD', '4350'), { created_at: '2026-11-23T10:55:00+10:30', processed_at: '2026-11-23T10:55:00+10:30' });
+  const unpaid = order(9, `x${stamp}@example.com`, ['X', 'Y'], [{ title: 'Annual Gift' }], sa, { financial_status: 'pending' });
+  const r = await api('/api/v1/import/shopify-json', { method: 'POST', body: JSON.stringify({ orders: [j1, j2, j3, unpaid] }) });
+  check(r.status === 200 && r.body.imported === 3, `orders.json import: ${r.body.imported} imported, unpaid skipped`);
+  const p1 = (await api(`/api/v1/orders/${encodeURIComponent(j1.name)}`)).body.plans;
+  const ae = p1.find((p) => p.product_key === 'annual-explorer');
+  check(ae?.child === 'Lily' && ae?.start_date === '2027-01-01' && ae?.status === 'active' && ae?.age_band === 'Ages 8–10 · Solo Adventurer', `"Postmarked 1 January" -> start ${ae?.start_date}, child ${ae?.child}, ${ae?.status}`);
+  check(p1.some((p) => p.product_key === 'certificate' && p.child === 'Lily' && p.status === 'to_do'), 'certificate becomes a to-do with the child name');
+  const p2 = (await api(`/api/v1/orders/${encodeURIComponent(j2.name)}`)).body.plans[0];
+  check(p2.start_date === '2026-11-24' && p2.status === 'active', `"As soon as possible" -> start ${p2.start_date} (order date)`);
+  const p3 = (await api(`/api/v1/orders/${encodeURIComponent(j3.name)}`)).body.plans;
+  const gift = p3.find((p) => p.product_key === 'annual-gift');
+  check(gift?.start_date === '2027-01-01' && gift?.gift_from === 'Mama and Dada' && gift?.is_gift && gift?.status === 'active', `gift: start ${gift?.start_date}, from ${gift?.gift_from}`);
+  check(p3.find((p) => p.product_key === 'christmas-package')?.status === 'active', 'Christmas Pack with a gift membership is active straight away');
+}
+
 // 4. Grok bot personalises
 const g = await api(`/api/v1/orders/${encodeURIComponent(grandma.name)}`);
 check(g.status === 200 && g.body.plans.length === 2 && g.body.plans.some((p) => p.product_key === 'christmas-package' && p.voice_message), `order ${grandma.name}: Annual Gift + Christmas Pack, voice add-on attached to the Christmas Pack`);

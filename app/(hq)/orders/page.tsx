@@ -3,6 +3,7 @@ import { listOrders } from '@/lib/crm';
 import { productLabel } from '@/lib/products';
 import { Pill, fmtDate, money, Empty } from '@/components/ui';
 import CsvImport from '@/components/CsvImport';
+import JsonImport from '@/components/JsonImport';
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ q?: string; needs?: string }> }) {
   const sp = await searchParams;
@@ -17,9 +18,12 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
           <button className="btn small">Search</button>
         </form>
         <div className="panel">
-          <b>Import a Shopify orders export</b>
-          <p className="small muted" style={{ margin: '4px 0 8px' }}>Shopify admin › Orders › Export › Plain CSV. Orders already here are skipped. Use this as a backup if the webhook missed anything.</p>
-          <CsvImport />
+          <b>Import orders from Shopify (keeps child names)</b>
+          <JsonImport store={process.env.SHOPIFY_STORE_DOMAIN || 'h5hvue-ka.myshopify.com'} />
+          <details className="small" style={{ marginTop: 8 }}><summary>Or import a CSV export (no child names)</summary>
+            <p className="muted">Shopify admin › Orders › Export › Plain CSV. The CSV leaves out line item properties, so child details have to be added afterwards.</p>
+            <CsvImport />
+          </details>
         </div>
       </div>
       {orders.length === 0 ? <Empty>No orders yet.</Empty> : (

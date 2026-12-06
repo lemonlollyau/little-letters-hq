@@ -14,7 +14,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <div className="panel">
           <h3>Explorers</h3>
           {c.explorers.length === 0 ? <p className="muted">No child details yet.</p> : (
-            <ul>{c.explorers.map((e: any) => <li key={e.id}><b>{e.first_name}</b> {e.last_name ?? ''} {e.age ? `· age ${e.age}` : ''} {e.explorer_no ? `· Explorer No. ${String(e.explorer_no).padStart(3, '0')}` : ''}</li>)}</ul>
+            <ul>{c.explorers.map((e: any) => <li key={e.id}><b>{e.first_name}</b> {e.last_name ?? ''} {e.age ? `· age ${e.age}` : ''} {e.age_band ? `· ${e.age_band}` : ''} {e.explorer_no ? `· Explorer No. ${String(e.explorer_no).padStart(3, '0')}` : ''}</li>)}</ul>
           )}
           <h3>Orders</h3>
           <ul>{c.orders.map((o: any) => <li key={o.id}><Link href={`/orders/${o.id}`}>{o.order_number}</Link> · {fmtDate(o.ordered_at)} · {money(o.total_cents, o.currency)}</li>)}</ul>

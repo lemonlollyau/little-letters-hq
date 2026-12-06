@@ -90,16 +90,39 @@ export function fromShopifyCsv(text: string): NormOrder[] {
   return [...byName.values()];
 }
 
-// Line item properties a Shopify product form might send (e.g. "Child's name").
+// Line item properties the Shopify product forms send. On the live site (Dec 2026) they are:
+//   "Child's first name", "Age band" (e.g. "Ages 8–10 · Solo Adventurer"),
+//   "When should the first letter arrive?" ("As soon as possible" / "Postmarked 1 January (perfect for Christmas)"),
+//   "Adventure start date" (YYYY-MM-DD, gifts), "Gift from", "Gift message".
 function propsToDetails(props: Record<string, string>) {
   const get = (re: RegExp) => Object.entries(props).find(([k]) => re.test(k))?.[1]?.trim() || undefined;
   return {
     child: get(/child|explorer|recipient.*name|kid/i),
-    age: get(/\bage\b/i),
-    start: get(/start/i),
+    ageBand: get(/age band|age group|ages/i),
+    age: get(/^age$|child.*age|how old/i),
+    start: get(/start|arrive|first letter|postmark/i),
     from: get(/\bfrom\b|giver/i),
     message: get(/message|note/i),
   };
+}
+
+// Turns a start-date answer into YYYY-MM-DD. "As soon as possible" = the order date;
+// "Postmarked 1 January" = the next 1 January after the order; a date is used as given.
+function startFromAnswer(answer: string | undefined, orderDate: string): string | undefined {
+  if (!answer) return undefined;
+  const iso = answer.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return iso[0];
+  if (/soon|asap|straight away|immediately|\bnow\b/i.test(answer)) return orderDate;
+  const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const m = answer.toLowerCase().match(new RegExp(`(\\d{1,2})\\s*(${months.join('|')})`));
+  if (m) {
+    const mo = months.indexOf(m[2]) + 1;
+    const [oy, om, od] = orderDate.split('-').map(Number);
+    const day = Number(m[1]);
+    const year = mo < om || (mo === om && day < od) ? oy + 1 : oy;
+    return `${year}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+  return toIsoDate(answer);
 }
 
 function toIsoDate(s?: string) {
@@ -148,12 +171,12 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
   const created: number[] = [];
   const renewals: number[] = [];
   const unmapped: string[] = [];
-  const digital: { key: string; title: string; ref: string }[] = [];
+  const digital: { key: string; title: string; ref: string; child?: string }[] = [];
 
   for (const line of o.lines) {
     const rule = matchProduct(line.title, line.sku);
     if (!rule) { unmapped.push(line.title); continue; }
-    if (rule.series === 'digital') { for (let k = 0; k < line.quantity; k++) digital.push({ key: rule.key, title: line.title, ref: `${line.ref}:${k}` }); continue; }
+    if (rule.series === 'digital') { const child = propsToDetails(line.properties).child; for (let k = 0; k < line.quantity; k++) digital.push({ key: rule.key, title: line.title, ref: `${line.ref}:${k}`, child }); continue; }
     const det = propsToDetails(line.properties);
 
     for (let k = 0; k < line.quantity; k++) {
@@ -182,12 +205,12 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
             ship_to_name, address1, address2, suburb, state, postcode, country)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning *`,
         [order.id, cust.id, rule.key, rule.series, `${o.shopify_order_id ?? o.order_number}:${line.ref}:${k}`, rule.gift, det.from ?? null, det.message ?? null,
-         toIsoDate(det.start) ?? startDefault, rule.packs,
+         startFromAnswer(det.start, orderDate) ?? startDefault, rule.packs,
          ship.name ?? null, ship.address1 ?? null, ship.address2 ?? null, ship.suburb ?? null, ship.state ? String(ship.state).toUpperCase() : null, ship.postcode ?? null, ship.country || 'AU'],
       ))!;
       created.push(plan.id);
       if (det.child) {
-        const ex = await findOrCreateExplorer(cust.id, { first_name: det.child, age: det.age ? Number(det.age) || null : null }, actor);
+        const ex = await findOrCreateExplorer(cust.id, { first_name: det.child, age: det.age ? Number(det.age) || null : null, age_band: det.ageBand ?? null }, actor);
         await q(`update plans set explorer_id = $2 where id = $1`, [plan.id, ex.id]);
       }
     }
@@ -203,6 +226,10 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
       `insert into plans (order_id, customer_id, product_key, series_key, line_ref, status, is_gift, voice_message) values ($1,$2,$3,'digital',$4,'to_do',$5,$6) returning id`,
       [order.id, cust.id, d.key, `${o.shopify_order_id ?? o.order_number}:${d.ref}`, d.key === 'certificate', d.key === 'voice-message'],
     ))!;
+    if (d.child) {
+      const ex = await findOrCreateExplorer(cust.id, { first_name: d.child }, actor);
+      await q(`update plans set explorer_id = $2 where id = $1`, [plan.id, ex.id]);
+    }
     created.push(plan.id);
   }
 

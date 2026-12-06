@@ -35,7 +35,7 @@ export async function summary() {
 }
 
 const PLAN_LIST_SQL = `
-  select p.*, e.first_name as child, e.explorer_no, c.email, c.first_name as buyer_first, c.last_name as buyer_last, o.order_number, o.ordered_at,
+  select p.*, e.first_name as child, e.explorer_no, e.age_band, c.email, c.first_name as buyer_first, c.last_name as buyer_last, o.order_number, o.ordered_at,
     (select count(*)::int from shipments s where s.plan_id = p.id and s.kind = 'main' and s.status = 'posted') as packs_posted,
     (select min(due_date) from shipments s where s.plan_id = p.id and s.status in ('scheduled','in_run','printed')) as next_due
   from plans p join customers c on c.id = p.customer_id left join explorers e on e.id = p.explorer_id left join orders o on o.id = p.order_id`;

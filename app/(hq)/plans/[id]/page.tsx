@@ -9,7 +9,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     <>
       <p className="small"><Link href={`/customers/${p.customer_id}`}>← {[p.buyer_first, p.buyer_last].filter(Boolean).join(' ') || p.email}</Link>{p.order_id && <> · <Link href={`/orders/${p.order_id}`}>order {p.order_number}</Link></>}</p>
       <h1>#{p.id} {p.product_label} {p.child ? `· ${p.child}` : ''}</h1>
-      <p><Pill s={p.status} /> {p.explorer_no ? <span className="muted"> Explorer No. {String(p.explorer_no).padStart(3, '0')}</span> : null} {p.missing.length > 0 && <span className="err"> Needs: {p.missing.join(', ')}</span>}</p>
+      <p><Pill s={p.status} /> {p.explorer_no ? <span className="muted"> Explorer No. {String(p.explorer_no).padStart(3, '0')}</span> : null}{p.age_band ? <span className="muted"> · {p.age_band}</span> : null} {p.missing.length > 0 && <span className="err"> Needs: {p.missing.join(', ')}</span>}</p>
       <PlanForm plan={p} />
       {p.series_key !== 'digital' && (<>
         <h2>Envelopes</h2>

@@ -12,6 +12,7 @@ export type ExplorerInput = {
   first_name: string;
   last_name?: string | null;
   age?: number | null;
+  age_band?: string | null;
   birthday?: string | null;
   notes?: string | null;
 };
@@ -36,14 +37,14 @@ export async function findOrCreateExplorer(customerId: number, e: ExplorerInput,
   let ex = await one(`select * from explorers where customer_id = $1 and lower(first_name) = lower($2) order by id limit 1`, [customerId, name]);
   if (!ex) {
     ex = await one(
-      `insert into explorers (customer_id, first_name, last_name, age, birthday, notes) values ($1,$2,$3,$4,$5,$6) returning *`,
-      [customerId, name, e.last_name ?? null, e.age ?? null, e.birthday || null, e.notes ?? ''],
+      `insert into explorers (customer_id, first_name, last_name, age, birthday, notes, age_band) values ($1,$2,$3,$4,$5,$6,$7) returning *`,
+      [customerId, name, e.last_name ?? null, e.age ?? null, e.birthday || null, e.notes ?? '', e.age_band ?? null],
     );
     await logActivity({ type: 'explorer.created', message: `Explorer ${name} added`, customer_id: customerId, actor });
   } else {
     await q(
-      `update explorers set last_name = coalesce($2, last_name), age = coalesce($3, age), birthday = coalesce($4, birthday) where id = $1`,
-      [ex.id, e.last_name ?? null, e.age ?? null, e.birthday || null],
+      `update explorers set last_name = coalesce($2, last_name), age = coalesce($3, age), birthday = coalesce($4, birthday), age_band = coalesce($5, age_band) where id = $1`,
+      [ex.id, e.last_name ?? null, e.age ?? null, e.birthday || null, e.age_band ?? null],
     );
   }
   return ex!;
