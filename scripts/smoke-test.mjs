@@ -177,7 +177,10 @@ for (const p of rd.body.packs) {
   const auth = { headers: { authorization: `Bearer ${KEY}` } };
   const card = await fetch(`${BASE}/laser/run/${run.body.run.id}?item=membership-card&pack=s1-01&sheet=1`, auth);
   const cardSvg = await card.text();
-  check(card.status === 200 && cardSvg.includes('ENGRAVE-BLACK') && cardSvg.includes('CUT-RED') && !cardSvg.includes('<text'), 'membership card laser sheet: engrave and cut layers, text as outlines');
+  const engraveOf = (svg) => svg.split('<g id="CUT-RED">')[0];
+  check(card.status === 200 && cardSvg.includes('ENGRAVE-BLACK') && cardSvg.includes('CUT-RED') && !cardSvg.includes('<text') && !/stroke=/.test(engraveOf(cardSvg)), 'membership card laser sheet: engrave layer is filled shapes only (xTool cuts outlines), text as outlines');
+  const bmSheet = await (await fetch(`${BASE}/laser/run/${run.body.run.id}?item=codebreaker&pack=s1-01&sheet=1`, auth)).text();
+  check(!/stroke=/.test(engraveOf(bmSheet)) && (bmSheet.split('<g id="CUT-RED">')[1].match(/stroke="#FF0000"/g) || []).length >= 2, 'bookmark laser sheet: only the red outline and ribbon hole are cut lines');
   const bm = await fetch(`${BASE}/laser/run/${run.body.run.id}?item=codebreaker&pack=s1-01&zip=1`, auth);
   check(bm.status === 200 && bm.headers.get('content-type') === 'application/zip', 'codebreaker bookmark laser zip downloads');
   const sample = await fetch(`${BASE}/laser/sample?item=membership-card&name=Zoë&no=012`, auth);
