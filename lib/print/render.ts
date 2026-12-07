@@ -4,6 +4,7 @@ import type { Pack, PrintItemKey } from '../packs/types';
 import { getParentLetter, PARENT_SHARED } from '../packs/parent-letters';
 import { stickerPages } from './stickers';
 import { mapChart, mapPiecePages, stampStickerPages, badgePages } from './month-extras';
+import { passportCoverPages, passportInsidePages, homeStickerPages } from './passport';
 import type { Recipient } from '../runs';
 
 // Turns a pack + print item + list of recipients into a printable HTML document.
@@ -220,6 +221,9 @@ export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient
     case 'map-pieces': body = mapPiecePages((c.mapPieces ?? []).flatMap((p: number) => Array.from({ length: n }, () => p))).map((pg) => wrap('piecepage', pg)).join(''); break;
     case 'month-stickers': body = stampStickerPages(c.stamp, n).map((pg) => wrap('stickpage', pg)).join(''); break;
     case 'founding-badge': body = badgePages(people).map((pg) => wrap('stickpage', pg)).join(''); break;
+    case 'passport-cover': body = passportCoverPages(people).map((pg) => wrap('stickpage passpage', pg)).join(''); break;
+    case 'passport-pages': body = passportInsidePages(people).map((pg) => wrap('stickpage passpage', pg)).join(''); break;
+    case 'home-stickers': body = homeStickerPages(people).map((pg) => wrap('stickpage', pg)).join(''); break;
     case 'chapter': body = Array.from({ length: n }, () => journalPage({ place: c.chapterPlace, paras: c.chapter, sign: c.chapterSign, chapter: c.chapterTitle, dense: c.chapter.join(' ').length > 2400 })).join(''); break;
     case 'puzzle': body = chunk(Array.from({ length: n }), 2).map(() => wrap('pair', numberPuzzle(c) + numberPuzzle(c))).join(''); break;
     case 'codebreaker': body = chunk(Array.from({ length: n }), 4).map((g) => wrap('bookmarks', g.map(() => bookmark()).join(''))).join(''); break;

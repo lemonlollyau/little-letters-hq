@@ -93,6 +93,11 @@ svg text{font-variant-numeric:lining-nums}
 .piecepage .piece svg{display:block}
 .piecepage .crops{position:absolute}
 
+/* Explorer Passport: two 7 × 4.5 in spreads per A4 side, printed both sides */
+.passpage .spread{position:absolute;line-height:0}
+.passpage .spread svg{display:block}
+.passpage .crops{position:absolute}
+
 /* Envelope stickers: three envelope sets per A4 sticker sheet, each in a 99 mm band */
 .stickpage{width:210mm;height:297mm;background:#fff}
 .stickpage .kit{position:relative;width:210mm;height:99mm}
