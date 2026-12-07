@@ -221,7 +221,7 @@ function a4Side(jobs: SheetJob[], side: 0 | 1) {
   jobs.forEach((j, i) => {
     const y = SY[i];
     inner += `<div class="spread" style="left:${SX}mm;top:${y}mm">${spread(SHEETS[j.sheet - 1][side], j.r)}</div>`;
-    inner += `<div class="lab" style="left:${SX + B}mm;top:${y - 6}mm">${esc(j.r?.name || 'Sample')} · passport sheet ${j.sheet} of 6 · ${side === 0 ? 'outside' : 'inside'}${j.sheet === 1 ? ' (cover)' : ''}</div>`;
+    inner += `<div class="lab" style="left:${SX + B + 7}mm;top:${y - 8.5}mm">${esc(j.r?.name || 'Sample')} · passport sheet ${j.sheet} of 6 · ${side === 0 ? 'outside' : 'inside'}${j.sheet === 1 ? ' (cover)' : ''}</div>`;
     marks += crops(SX + B, y + B);
   });
   inner += `<svg class="crops" style="left:0;top:0" width="${A4.w}mm" height="${A4.h}mm" viewBox="0 0 ${A4.w} ${A4.h}"><g stroke="#000" stroke-width=".18">${marks}</g></svg>`;
