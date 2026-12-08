@@ -196,13 +196,15 @@ for (const p of rd.body.packs) {
   const fbGift = await get('/print/preview/s1-01/founding-badge?names=Charlie&product=annual-gift');
   const fb3 = await get('/print/preview/s1-01/founding-badge?names=Charlie&product=three-month-gift');
   check(fb.html.includes('FOUNDING EXPLORER') && fbGift.html.includes('FOUNDING EXPLORER') && fb3.html.includes('Nobody in this run needs this'), 'founding badge for Annual Explorer and Annual Gift only');
-  // Explorer Passport: 24-page booklet, cover sheet + inside sheets 2–6, two spreads per A4 side
+  // Explorer Passport: 24 individual 3.5 × 4.5 in pages per child, in reading order
   const sides = (h) => (h.match(/<section class="paper/g) || []).length;
-  const pc = await get('/print/preview/s1-01/passport-cover?names=Charlie,Bo');
-  check(sides(pc.html) === 2 && pc.html.includes('PASSPORT') && pc.html.includes('Explorer Information') && pc.html.includes('Explorer’s Oath') && pc.html.includes('Explorer Charlie'), 'passport cover: two children per A4, both sides');
   const pp1 = await get('/print/preview/s1-01/passport-pages?names=Charlie');
   const pp2 = await get('/print/preview/s1-01/passport-pages?names=Charlie,Bo');
-  check(sides(pp1.html) === 6 && sides(pp2.html) === 10 && pp1.html.includes('Mission Log') && pp1.html.includes('Stop 12') && pp1.html.includes('Professor Finch?') && !/Coober|Antarctica/.test(pp1.html), 'passport inside pages: 5 sheets per child, packed 2 per A4, no place names (no spoilers)');
+  const order = [...pp1.html.matchAll(/data-page="(\d+)"/g)].map((m) => Number(m[1]));
+  check(sides(pp1.html) === 24 && sides(pp2.html) === 48 && order.join(',') === Array.from({ length: 24 }, (_, i) => i + 1).join(',') && pp1.html.includes('size:88.9mm 114.3mm'),
+    'passport: 24 individual 3.5 × 4.5 in pages per child, in reading order');
+  check(pp1.html.includes('PASSPORT') && pp1.html.includes('Explorer Charlie') && pp1.html.includes('Explorer Information') && pp1.html.includes('Mission Log') && pp1.html.includes('Stop 12') && pp1.html.includes('Explorer’s Oath') && !/Coober|Antarctica/.test(pp1.html),
+    'passport pages: cover, information, stops, Mission Log, oath; no place names (no spoilers)');
   const hs = await fetch(`${BASE}/print/run/${run.body.run.id}/s1-01/home-stickers`, auth).then((r) => r.text());
   check(hs.includes('Banksia Street') && !hs.includes('18 Banksia') && hs.includes('WHERE THE ADVENTURE STARTS'), 'home sticker: street and suburb without the house number');
 }

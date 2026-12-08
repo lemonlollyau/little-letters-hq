@@ -4,7 +4,7 @@ import type { Pack, PrintItemKey } from '../packs/types';
 import { getParentLetter, PARENT_SHARED } from '../packs/parent-letters';
 import { stickerPages } from './stickers';
 import { mapChart, mapPiecePages, stampStickerPages, badgePages } from './month-extras';
-import { passportCoverPages, passportInsidePages, homeStickerPages } from './passport';
+import { passportPages, homeStickerPages } from './passport';
 import type { Recipient } from '../runs';
 
 // Turns a pack + print item + list of recipients into a printable HTML document.
@@ -195,7 +195,7 @@ export type RenderOpts = { title: string; howTo?: string; paper?: string; backHr
 
 const PAGE_SIZE: Partial<Record<PrintItemKey, string>> = {
   'xmas-puzzle': 'A4 landscape', puzzle: 'A4 landscape', 'xmas-invitations': 'A4 landscape', postcards: 'A4 landscape',
-  'map-pieces': 'A4 landscape', 'great-map-chart': 'A3 landscape',
+  'map-pieces': 'A4 landscape', 'great-map-chart': 'A3 landscape', 'passport-pages': '88.9mm 114.3mm',
 };
 
 export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient[], opts: RenderOpts) {
@@ -221,8 +221,7 @@ export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient
     case 'map-pieces': body = mapPiecePages((c.mapPieces ?? []).flatMap((p: number) => Array.from({ length: n }, () => p))).map((pg) => wrap('piecepage', pg)).join(''); break;
     case 'month-stickers': body = stampStickerPages(c.stamp, n).map((pg) => wrap('stickpage', pg)).join(''); break;
     case 'founding-badge': body = badgePages(people).map((pg) => wrap('stickpage', pg)).join(''); break;
-    case 'passport-cover': body = passportCoverPages(people).map((pg) => wrap('stickpage passpage', pg)).join(''); break;
-    case 'passport-pages': body = passportInsidePages(people).map((pg) => wrap('stickpage passpage', pg)).join(''); break;
+    case 'passport-pages': body = passportPages(people).map((pg) => wrap('passsingle', pg)).join(''); break;
     case 'home-stickers': body = homeStickerPages(people).map((pg) => wrap('stickpage', pg)).join(''); break;
     case 'chapter': body = Array.from({ length: n }, () => journalPage({ place: c.chapterPlace, paras: c.chapter, sign: c.chapterSign, chapter: c.chapterTitle, dense: c.chapter.join(' ').length > 2400 })).join(''); break;
     case 'puzzle': body = chunk(Array.from({ length: n }), 2).map(() => wrap('pair', numberPuzzle(c) + numberPuzzle(c))).join(''); break;
@@ -245,7 +244,7 @@ export async function renderItem(pack: Pack, item: PrintItemKey, list: Recipient
 function shell(body: string, size: string, pages: number, o: RenderOpts) {
   const warn = (o.warnings ?? []).filter(Boolean);
   return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>${esc(o.title)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>${FONT_FACES}${PRINT_CSS}@page{size:${size};margin:0}${size === 'A4 landscape' ? '.paper{width:297mm;height:210mm}' : size === 'A3 landscape' ? '.paper{width:420mm;height:297mm}' : ''}</style></head>
+<style>${FONT_FACES}${PRINT_CSS}@page{size:${size};margin:0}${size === 'A4 landscape' ? '.paper{width:297mm;height:210mm}' : size === 'A3 landscape' ? '.paper{width:420mm;height:297mm}' : /^[\d.]+mm [\d.]+mm$/.test(size) ? `.paper{width:${size.split(' ')[0]};height:${size.split(' ')[1]}}` : ''}</style></head>
 <body><div class="toolbar noprint"><div class="meta"><h1>${esc(o.title)}</h1>
 <div class="how">${pages} page${pages === 1 ? '' : 's'} · Paper: ${esc(o.paper ?? 'A4')} · Print at 100% scale, no margins, background graphics on, headers and footers off.${o.howTo ? ' ' + esc(o.howTo) : ''}</div>
 ${warn.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join('')}<div id="fitstatus"></div></div>

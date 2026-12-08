@@ -11,7 +11,7 @@ export type PrintItemKey =
   | 'parent-letter'
   | 'envelope-stickers'
   | 'great-map-chart' | 'map-pieces' | 'month-stickers' | 'founding-badge'
-  | 'passport-cover' | 'passport-pages' | 'home-stickers'
+  | 'passport-pages' | 'home-stickers'
   | 'address-labels' | 'return-labels';
 
 export type PrintItem = {

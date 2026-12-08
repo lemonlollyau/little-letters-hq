@@ -4,34 +4,24 @@ import type { Recipient } from '../runs';
 import { arcText } from './stickers';
 import { ICONS } from './greatmap';
 
-// The Explorer Passport: a 3.5 × 4.5 inch saddle-stitched booklet of 24 pages
-// (outside front cover, 22 inside pages, outside back cover) = 6 folded sheets.
+// The Explorer Passport: a 3.5 × 4.5 inch booklet of 24 pages
+// (outside front cover, 22 inside pages, outside back cover).
 //
 // Page plan
-//   1 Front cover (natural textured look)        13–17 Stops 8–12
+//   1 Front cover (plain kraft look)              13–17 Stops 8–12
 //   2 Explorer information (photo, name, likes)   18 Mission Log (the letters say "at the back")
 //   3 What do we know about Professor Finch?      19–22 Field notes
 //   4 What do we know about Pip?                  23 The Explorer's Oath
 //   5 Home: where the adventure starts            24 Back cover
 //   6–12 Stops 1–7 (a sticker page for each month; no place names, so nothing is spoiled)
 //
-// Sheet 1 (the cover sheet) prints on card; sheets 2–6 on paper. Each sheet is a spread
-// 7 × 4.5 in, two spreads per A4, printed both sides (flip on the long edge).
+// Printed as individual pages at the finished size (3.5 × 4.5 in), in reading order,
+// one child after another.
 
 export const PAGE = { w: 88.9, h: 114.3 };
-const B = 2; // bleed, mm
-const SPREAD = { w: PAGE.w * 2, h: PAGE.h };
-// [outside of the sheet, inside of the sheet] as [left page, right page]
-const SHEETS: [number, number][][] = [
-  [[24, 1], [2, 23]],
-  [[22, 3], [4, 21]],
-  [[20, 5], [6, 19]],
-  [[18, 7], [8, 17]],
-  [[16, 9], [10, 15]],
-  [[14, 11], [12, 13]],
-];
+const B = 2; // backgrounds run this far past the edge (clipped at the page edge)
 
-const K = { esp: '#4A3527', ink: '#5b4332', gold: '#D1AE68', gi: '#7E6129', light: '#F3D79B', page: '#fbf6ea', line: '#b9a78c', faint: '#d9ccb4', guide: '#a99a86', kraft: '#9c7a52' };
+const K = { esp: '#4A3527', ink: '#5b4332', gold: '#D1AE68', gi: '#7E6129', light: '#F3D79B', page: '#fbf6ea', line: '#b9a78c', faint: '#d9ccb4', guide: '#a99a86', kraft: '#c9a77b', kink: '#3b2a1f' };
 const esc = (x: unknown) => String(x ?? '').replace(/[&<>"']/g, (s) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s]!);
 const cur = (s: string) => esc(s.replace(/'/g, '’'));
 
@@ -71,44 +61,41 @@ function insidePage(n: number, body: string) {
 
 // ---------- covers ----------
 function texture(id: string) {
-  // a natural kraft / leather look: fibres, mottling and a soft vignette
+  // plain kraft card: light brown with fine fibres and a little mottling
   return `<defs>` +
-    `<filter id="${id}-f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.06" numOctaves="3" seed="7" result="n"/>` +
-    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.16  0 0 0 0 0.09  0 0 0 0.55 -0.12"/></filter>` +
-    `<filter id="${id}-m" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/>` +
-    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.12  0 0 0 0.5 -0.18"/></filter>` +
-    `<radialGradient id="${id}-v" cx=".5" cy=".46" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a1a10" stop-opacity=".42"/></radialGradient>` +
-    `<linearGradient id="${id}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc9a"/><stop offset=".5" stop-color="#d1ae68"/><stop offset="1" stop-color="#a8853f"/></linearGradient>` +
+    `<filter id="${id}-f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75 0.5" numOctaves="2" seed="7" result="n"/>` +
+    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.19  0 0 0 0.42 -0.16"/></filter>` +
+    `<filter id="${id}-m" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/>` +
+    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.4  0 0 0 0 0.25  0 0 0 0.22 -0.08"/></filter>` +
     `</defs>` +
     `<rect x="${-B}" y="${-B}" width="${W + 2 * B}" height="${H + 2 * B}" fill="${K.kraft}"/>` +
     `<rect x="${-B}" y="${-B}" width="${W + 2 * B}" height="${H + 2 * B}" filter="url(#${id}-m)"/>` +
-    `<rect x="${-B}" y="${-B}" width="${W + 2 * B}" height="${H + 2 * B}" filter="url(#${id}-f)"/>` +
-    `<rect x="${-B}" y="${-B}" width="${W + 2 * B}" height="${H + 2 * B}" fill="url(#${id}-v)"/>`;
+    `<rect x="${-B}" y="${-B}" width="${W + 2 * B}" height="${H + 2 * B}" filter="url(#${id}-f)"/>`;
 }
 
 function frontCover(r: Recipient | null, id: string) {
-  const g = `url(#${id}-g)`;
+  const ink = K.kink;
   const name = r?.name ? `Explorer ${r.name}` : '';
   return texture(id) +
-    `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="2" fill="none" stroke="${g}" stroke-width=".55"/>` +
-    `<rect x="6.3" y="6.3" width="${W - 12.6}" height="${H - 12.6}" rx="1.5" fill="none" stroke="${g}" stroke-width=".22"/>` +
-    `<text x="${W / 2}" y="17.5" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="3" letter-spacing="1.1" fill="${g}">LOST EXPLORER SOCIETY</text>` +
-    crest(W / 2, 44, 36, '#e8c98a') +
-    `<text x="${W / 2}" y="73.5" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="8.6" letter-spacing="1.6" fill="${g}">EXPLORER</text>` +
-    `<text x="${W / 2}" y="82.4" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="6" letter-spacing="2.4" fill="${g}">PASSPORT</text>` +
-    `<line x1="${W / 2 - 14}" y1="86.4" x2="${W / 2 + 14}" y2="86.4" stroke="${g}" stroke-width=".3"/>` +
-    (name ? `<text x="${W / 2}" y="96" text-anchor="middle" font-family="Parisienne" font-size="${Math.min(6.2, 58 / (name.length * 0.48)).toFixed(2)}" fill="${g}">${cur(name)}</text>` : '') +
-    (r?.explorer_no_str ? `<text x="${W / 2}" y="102.6" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="3.2" letter-spacing=".6" fill="${g}">Nº ${esc(r.explorer_no_str)}</text>` : '');
+    `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="2" fill="none" stroke="${ink}" stroke-width=".5"/>` +
+    `<rect x="6.3" y="6.3" width="${W - 12.6}" height="${H - 12.6}" rx="1.5" fill="none" stroke="${ink}" stroke-width=".2"/>` +
+    `<text x="${W / 2}" y="17.5" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="3" letter-spacing="1.1" fill="${ink}">LOST EXPLORER SOCIETY</text>` +
+    crest(W / 2, 44, 36, ink) +
+    `<text x="${W / 2}" y="73.5" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="8.6" letter-spacing="1.6" fill="${ink}">EXPLORER</text>` +
+    `<text x="${W / 2}" y="82.4" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="6" letter-spacing="2.4" fill="${ink}">PASSPORT</text>` +
+    `<line x1="${W / 2 - 14}" y1="86.4" x2="${W / 2 + 14}" y2="86.4" stroke="${ink}" stroke-width=".3"/>` +
+    (name ? `<text x="${W / 2}" y="96" text-anchor="middle" font-family="Parisienne" font-size="${Math.min(6.2, 58 / (name.length * 0.48)).toFixed(2)}" fill="${ink}">${cur(name)}</text>` : '') +
+    (r?.explorer_no_str ? `<text x="${W / 2}" y="102.6" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="3.2" letter-spacing=".6" fill="${ink}">Nº ${esc(r.explorer_no_str)}</text>` : '');
 }
 
 function backCover(id: string) {
-  const g = `url(#${id}-g)`;
+  const ink = K.kink;
   return texture(id) +
-    `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="2" fill="none" stroke="${g}" stroke-width=".55"/>` +
-    ICONS.compass(W / 2, H / 2 - 6, 1.3, '#e8c98a') +
-    `<text x="${W / 2}" y="${H / 2 + 14}" text-anchor="middle" font-family="Parisienne" font-size="4.6" fill="${g}">If found, please return</text>` +
-    `<text x="${W / 2}" y="${H / 2 + 20}" text-anchor="middle" font-family="Parisienne" font-size="4.6" fill="${g}">to its explorer.</text>` +
-    `<text x="${W / 2}" y="${H - 12}" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="2.3" letter-spacing=".8" fill="${g}">LANTERN POINT · EST. 1872</text>`;
+    `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="2" fill="none" stroke="${ink}" stroke-width=".5"/>` +
+    ICONS.compass(W / 2, H / 2 - 6, 1.3, ink) +
+    `<text x="${W / 2}" y="${H / 2 + 14}" text-anchor="middle" font-family="Parisienne" font-size="4.6" fill="${ink}">If found, please return</text>` +
+    `<text x="${W / 2}" y="${H / 2 + 20}" text-anchor="middle" font-family="Parisienne" font-size="4.6" fill="${ink}">to its explorer.</text>` +
+    `<text x="${W / 2}" y="${H - 12}" text-anchor="middle" font-family="Cormorant" font-weight="700" font-size="2.3" letter-spacing=".8" fill="${ink}">LANTERN POINT · EST. 1872</text>`;
 }
 
 // ---------- inside pages ----------
@@ -189,63 +176,16 @@ function pageArt(n: number, r: Recipient | null, id: string) {
 }
 
 let uid = 0;
-// One side of one booklet sheet: a spread of two pages with bleed, as an SVG element.
-function spread(pages: [number, number], r: Recipient | null) {
-  const id = `pp${++uid}`;
-  const [l, rt] = pages;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SPREAD.w + 2 * B}mm" height="${SPREAD.h + 2 * B}mm" viewBox="${-B} ${-B} ${SPREAD.w + 2 * B} ${SPREAD.h + 2 * B}">` +
-    `<defs><clipPath id="${id}-L"><rect x="${-B}" y="${-B}" width="${PAGE.w + B}" height="${PAGE.h + 2 * B}"/></clipPath><clipPath id="${id}-R"><rect x="0" y="${-B}" width="${PAGE.w + B}" height="${PAGE.h + 2 * B}"/></clipPath></defs>` +
-    `<g clip-path="url(#${id}-L)">${pageArt(l, r, `${id}l`)}</g>` +
-    `<g transform="translate(${PAGE.w} 0)" clip-path="url(#${id}-R)">${pageArt(rt, r, `${id}r`)}</g>` +
-    `</svg>`;
-}
-
-// ---------- A4 sheets: two spreads per side, printed both sides (flip on long edge) ----------
-const A4 = { w: 210, h: 297 };
-const SX = (A4.w - (SPREAD.w + 2 * B)) / 2;
-const SY = [22, 22 + SPREAD.h + 2 * B + 16];
-
-function crops(x: number, y: number) {
-  // x, y = top-left of the trimmed spread
-  const w = SPREAD.w, h = SPREAD.h, o1 = B + 1, o2 = B + 4.5;
-  const m = (cx: number, cy: number, dx: number, dy: number) => `<line x1="${cx + dx * o1}" y1="${cy}" x2="${cx + dx * o2}" y2="${cy}"/><line x1="${cx}" y1="${cy + dy * o1}" x2="${cx}" y2="${cy + dy * o2}"/>`;
-  const fold = `<line x1="${x + w / 2}" y1="${y - o1}" x2="${x + w / 2}" y2="${y - o2}" stroke-dasharray=".8 .6"/><line x1="${x + w / 2}" y1="${y + h + o1}" x2="${x + w / 2}" y2="${y + h + o2}" stroke-dasharray=".8 .6"/>`;
-  return m(x, y, -1, -1) + m(x + w, y, 1, -1) + m(x, y + h, -1, 1) + m(x + w, y + h, 1, 1) + fold;
-}
-
-type SheetJob = { r: Recipient | null; sheet: number }; // sheet 1–6
-
-function a4Side(jobs: SheetJob[], side: 0 | 1) {
-  let inner = '';
-  let marks = '';
-  jobs.forEach((j, i) => {
-    const y = SY[i];
-    inner += `<div class="spread" style="left:${SX}mm;top:${y}mm">${spread(SHEETS[j.sheet - 1][side], j.r)}</div>`;
-    inner += `<div class="lab" style="left:${SX + B + 7}mm;top:${y - 8.5}mm">${esc(j.r?.name || 'Sample')} · passport sheet ${j.sheet} of 6 · ${side === 0 ? 'outside' : 'inside'}${j.sheet === 1 ? ' (cover)' : ''}</div>`;
-    marks += crops(SX + B, y + B);
-  });
-  inner += `<svg class="crops" style="left:0;top:0" width="${A4.w}mm" height="${A4.h}mm" viewBox="0 0 ${A4.w} ${A4.h}"><g stroke="#000" stroke-width=".18">${marks}</g></svg>`;
-  return inner;
-}
-
-// Pages in print order: front of A4 #1, back of A4 #1, front of A4 #2 …
-function sheetsToPages(jobs: SheetJob[]) {
+// Every page of every child's passport, each on its own 3.5 × 4.5 in page, in reading order.
+export function passportPages(people: (Recipient | null)[]) {
   const pages: string[] = [];
-  for (let i = 0; i < jobs.length; i += 2) {
-    const pair = jobs.slice(i, i + 2);
-    pages.push(a4Side(pair, 0), a4Side(pair, 1));
+  for (const r of people) {
+    for (let n = 1; n <= 24; n++) {
+      const id = `pp${++uid}`;
+      pages.push(`<svg class="ppage" xmlns="http://www.w3.org/2000/svg" width="${PAGE.w}mm" height="${PAGE.h}mm" viewBox="0 0 ${PAGE.w} ${PAGE.h}" data-who="${esc(r?.name ?? '')}" data-page="${n}">${pageArt(n, r, id)}</svg>`);
+    }
   }
   return pages;
-}
-
-// Covers (sheet 1: front + back cover outside, Explorer information + Oath inside): 2 per A4 card.
-export function passportCoverPages(people: (Recipient | null)[]) {
-  return sheetsToPages(people.map((r) => ({ r, sheet: 1 })));
-}
-
-// Inside sheets 2–6 for every child, two per A4, packed in run order.
-export function passportInsidePages(people: (Recipient | null)[]) {
-  return sheetsToPages(people.flatMap((r) => [2, 3, 4, 5, 6].map((sheet) => ({ r, sheet }))));
 }
 
 // ---------- Home sticker: 2" circle, "where the adventure starts" ----------

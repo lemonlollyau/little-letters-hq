@@ -78,8 +78,7 @@ const month1: Pack = {
     { key: 'letter', title: "Pip's welcome letter", paper: 'A4, 120–160 gsm', personalised: true },
     { key: 'chapter', title: "Chapter 1: Finch's journal page", paper: 'A4, 120–160 gsm', personalised: false },
     { key: 'puzzle', title: "Puzzle: Finch's desk note, with Pip's Hint slip (2 per A4)", paper: 'A4 landscape, 120 gsm', personalised: false, howTo: 'Cut down the middle. Fold the hint strip behind the sheet.' },
-    { key: 'passport-cover', title: 'Explorer Passport cover, sheet 1 of 6 (2 per A4, print both sides)', paper: 'A4 card, 200–250 gsm', personalised: true, howTo: 'Print both sides, flipping on the long edge. Outside: the textured front and back covers (with the child\'s name and Explorer No.). Inside: Explorer Information and the Explorer\'s Oath. Cut on the crop marks to 7 × 4.5 in.' },
-    { key: 'passport-pages', title: 'Explorer Passport inside pages, sheets 2–6 (2 per A4, print both sides)', paper: 'A4, 100–120 gsm', personalised: true, howTo: 'Print both sides, flipping on the long edge. Each sheet is labelled with the child\'s name and its number. Cut on the crop marks, nest sheets 2–6 in order inside that child\'s cover, fold on the dotted marks and staple twice on the spine (a long-reach stapler helps).' },
+    { key: 'passport-pages', title: 'Explorer Passport: 24 pages, each its own 3.5 × 4.5 in page (cover first)', paper: '3.5 × 4.5 in pages: card for the cover (pages 1 and 24), 100–120 gsm paper inside', personalised: true, howTo: 'Every page of each child\'s passport in reading order, 24 pages per child: front cover, Explorer Information, Professor Finch, Pip, Home, Stops 1–12, Mission Log, four Field Notes pages, the Explorer\'s Oath, back cover. The PDF pages are the finished size, ready for a booklet printer or a printer set to 3.5 × 4.5 in paper.' },
     { key: 'home-stickers', title: 'Home sticker for the passport (12 per A4)', paper: 'A4 full-sheet sticker paper', personalised: true, howTo: 'One per child, in run order: their street and suburb (house numbers left off). Punch with a 2" circle punch or cut on the dashed circle. Goes in loose for the Home page.' },
     { key: 'great-map-chart', title: 'Great Map chart (A3, folded to A4)', paper: 'A3, 120–160 gsm (or a print shop)', personalised: true, howTo: 'One per child. Print at 100% on A3, then fold in half on the small marks at the top and bottom. If you only have an A4 printer, save it as a PDF and have it printed at A3.' },
     MAP_PIECES(1),
@@ -93,7 +92,7 @@ const month1: Pack = {
     { key: 'codebreaker', title: 'Wooden Codebreaker bookmark (xTool, 2 mm basswood)', note: 'Same for every child: A–Z with 1–26, 46 × 165 mm, 6 per 300 × 300 mm sheet. Black = engrave, red = cut (outline and ribbon hole).' },
   ],
   pick: [
-    { item: 'Explorer Passport (3.5 × 4.5 in booklet, 24 pages): cover outside, sheets 2–6 nested, stapled on the spine' },
+    { item: 'Explorer Passport (3.5 × 4.5 in booklet, 24 pages)' },
     { item: 'Home sticker (loose, for the Home page in the passport)' },
     { item: 'Great Map chart (A3 folded to A4)' },
     { item: 'Map piece 1 (top left: coastline, Lantern Point, compass rose)' },
