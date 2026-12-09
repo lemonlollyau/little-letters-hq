@@ -123,7 +123,7 @@ export async function updatePlan(planId: number, patch: PlanPatch, explorer: Exp
     if ((f === 'start_date' || f === 'renews_at') && v && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) throw new HttpError(400, `${f} must be YYYY-MM-DD`);
     if (f === 'status' && v && !PLAN_STATUSES.includes(String(v))) throw new HttpError(400, `Unknown status. Use one of: ${PLAN_STATUSES.join(', ')}`);
     if (f === 'auto_renew' && v && !['yes', 'no', 'unknown'].includes(String(v))) throw new HttpError(400, 'auto_renew must be yes, no or unknown');
-    if (f === 'start_date_source' && v && !['shopify', 'purchaser_email', 'indy', 'default'].includes(String(v))) throw new HttpError(400, 'start_date_source must be shopify, purchaser_email, indy or default');
+    if (f === 'start_date_source' && v && !['shopify', 'purchaser_email', 'purchaser_form', 'indy', 'default'].includes(String(v))) throw new HttpError(400, 'start_date_source must be shopify, purchaser_email, purchaser_form, indy or default');
     next[f] = v;
   }
 

@@ -4,19 +4,25 @@
 
 export type ProductKey =
   | 'annual-explorer' | 'monthly-explorer' | 'annual-gift' | 'three-month-gift'
-  | 'christmas-package' | 'lantern-point-mini' | 'voice-message' | 'certificate';
+  | 'christmas-package' | 'lantern-point-mini' | 'voice-message' | 'certificate'
+  | 'reviewer-pack' | 'starter-kit';
 
 export type ProductRule = {
   key: ProductKey;
   label: string;
   match: RegExp;
-  series: 'season-1' | 'christmas-2026' | 'lantern-point' | 'digital';
+  series: 'season-1' | 'christmas-2026' | 'lantern-point' | 'digital' | 'included'; // included = part of another item, no plan of its own
   packs: number | null;     // null = not a posted series (digital) ; monthly = 1 per paid order
   gift: boolean;
   renews?: boolean;         // a later order for the same customer adds packs to the existing plan
 };
 
 export const PRODUCT_RULES: ProductRule[] = [
+  // The $40 Explorer Starter Kit is added once with a new Monthly Explorer (first month $59.95,
+  // then $19.95). Its contents go in that Monthly plan's Month 1 pack, so it makes no plan.
+  { key: 'starter-kit', label: 'Explorer Starter Kit (with Monthly Explorer)', match: /starter kit/i, series: 'included', packs: null, gift: false },
+  // Gifted Month 1 pack for reviewers (unlisted, 100% off with a GIFT- code).
+  { key: 'reviewer-pack', label: 'Reviewer Pack (Season One, Month 1)', match: /reviewer pack/i, series: 'season-1', packs: 1, gift: false },
   { key: 'voice-message', label: 'Personalised Voice Message from Pip', match: /voice/i, series: 'digital', packs: null, gift: false },
   { key: 'certificate', label: 'Christmas Gift Certificate (printable)', match: /certificate/i, series: 'digital', packs: null, gift: true },
   { key: 'christmas-package', label: 'Under-the-Tree Christmas Package', match: /under.?the.?tree|christmas\s*(package|pack)|bonus explorer pack/i, series: 'christmas-2026', packs: 1, gift: true },

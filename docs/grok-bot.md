@@ -75,7 +75,9 @@ HQ is the CRM, and the source of truth for what we know about each purchaser and
 
 ## When a new paid order arrives
 
-- The Shopify webhook creates the customer, order and plans. It reads the checkout answers: child's first name, age band, "When should the first letter arrive?", adventure start date, gift from and gift message.
+- The Shopify webhook creates the customer, order and plans. Since 10 Dec 2026 the shop sells first and asks for the child's details afterwards, so most new orders arrive with their plans in `awaiting_details` (no child's name yet, and gifts have no start date). The Reviewer Pack still asks for the child's name on the product page.
+- The order confirmation email has a "Tell Pip about your explorer" button. It opens `https://littlelettersclub.com.au/pages/explorer?o=<shopify_order_id>&e=<purchaser email>`, where the purchaser types the child's first name, age band, start date and (for gifts) who it's from. Their answers go straight into HQ (activity type `explorer.form`, start date source `purchaser_form`). The form never overwrites details already given.
+- If a plan is still `awaiting_details` a day after the order, draft a friendly nudge with that same link (`GET /api/v1/orders/{order number}` gives `shopify_order_id` and `email`). If they reply by email instead, use `POST /api/v1/orders/{n}/explorer` as usual.
 - Check with `GET /api/v1/orders/{order number}`. If the order isn't there after 10 minutes, tell Indy the webhook may be down (HQ › Setup shows recent webhook calls).
 - Ping Indy with the buyer, what they bought and the child's name. Draft the welcome email: confirm the address and the exact age, and ask about the start date if it's still open. Put it on the drafts queue as above.
 

@@ -4,7 +4,7 @@ This is the back office for **Little Letters Club** (littlelettersclub.com.au), 
 
 HQ is the CRM. It does seven jobs:
 
-1. **Takes in orders** from Shopify and turns each one into a purchaser, a child and one or more plans. Orders arrive by webhook, by pasting orders.json, or from a CSV export as a backup. Checkout answers (child's name, age band, start date, gift from and gift message) are read automatically.
+1. **Takes in orders** from Shopify and turns each one into a purchaser, a child and one or more plans. Orders arrive by webhook, by pasting orders.json, or from a CSV export as a backup. Since 10 Dec 2026 the shop sells first: the purchaser gives the child's details after checkout on the explorer form (see below), which writes straight into HQ. Product-page answers (child's name, age band, start date, gift from and gift message), still used by the Reviewer Pack, are read automatically.
 2. **Keeps the purchaser email log.** Pip, the Grok bot, logs every email in and out (`communications`) and feeds new facts into the customer and plan.
 3. **Holds the drafts queue.** Pip's drafts wait for Indy's yes. HQ records the decision but never sends email.
 4. **Keeps the Needs Indy list.** Open questions and blockers live in one place (`questions`).
@@ -74,16 +74,27 @@ Content-Type: application/json
   - Gift plans have no default, so ask the purchaser. Christmas gifts usually start on 1 January.
 - The response lists each plan's `status` and anything still `missing`. A plan becomes `active` and gets its envelopes scheduled once it has a child, a start date and a full address.
 
+## Explorer form (details after checkout)
+
+The shop sells first and asks for the child's details afterwards. The order confirmation email links to `https://littlelettersclub.com.au/pages/explorer?o=<shopify order id>&e=<purchaser email>` (Shopify page template `page.explorer`, theme section `llc-explorer-form`). That page talks to HQ's public API, which needs no login: the order's Shopify ID plus the purchaser's email are the key (`lib/explorer-form.ts`, `app/api/public/explorer/route.ts`).
+
+- `GET /api/public/explorer?o=&e=` lists the order's items and whether each still needs an explorer. It returns no names, ages or addresses.
+- `POST /api/public/explorer { o, e, plans: [{ plan_id, first_name, age_band: '6-7'|'8-10'|'', start: 'asap'|'jan1'|'YYYY-MM-DD', gift_from, gift_message }] }` fills in plans that have no explorer yet, through `personaliseOrder`. It never overwrites details already given; changes after that go to Pip by email. Certificates and voice messages on the order are linked to the first explorer named.
+- Gift plans must have a start date; memberships keep the order date unless "Postmarked 1 January" is chosen. The age band is optional.
+- Only pages on littlelettersclub.com.au, myshopify.com and shopifypreview.com may call it from a browser (CORS).
+
 ## Business rules
 
 ### Products → plans (`lib/products.ts`)
 
 | Shopify product | Plan | Envelopes |
 |---|---|---|
-| Annual Explorer ($149) | `annual-explorer`, Season One | 12 main packs + 12 postcards |
-| Monthly Explorer ($16.95 a month) | `monthly-explorer`, Season One | 1 per paid order. Each renewal order adds one more pack to the same plan. |
-| Annual Gift ($149) | `annual-gift`, Season One, gift | 12 + 12 |
-| 3-Month Gift ($49.95) | `three-month-gift`, Season One, gift | 3 + 3 |
+| Annual Explorer ($219 a year) | `annual-explorer`, Season One | 12 main packs + 12 postcards |
+| Monthly Explorer ($19.95 a month; the first order also has the $40 Explorer Starter Kit, so month one is $59.95) | `monthly-explorer`, Season One | 1 per paid order. Each renewal order adds one more pack to the same plan. |
+| Explorer Starter Kit ($40, unlisted, added once with a new Monthly) | `starter-kit`, no plan of its own (series `included`): its contents go in that Monthly plan's Month 1 pack | none |
+| Annual Gift ($219) | `annual-gift`, Season One, gift | 12 + 12 |
+| 3-Month Gift ($79) | `three-month-gift`, Season One, gift | 3 + 3 |
+| Reviewer Pack: Season One, Month 1 (unlisted, gifted with a GIFT- code) | `reviewer-pack`, Season One | 1 main pack + its postcard |
 | Under-the-Tree Christmas Package ($23.95) | `christmas-package`, Christmas 2026 | 1 |
 | Personalised Voice Message from Pip ($5) | Attached to the Christmas Pack in the same order (QR on the invitation). Becomes a to-do if there isn't one. | none |
 | Christmas Gift Certificate (free) | `certificate`, a to-do for Indy | none |
@@ -144,7 +155,7 @@ Each child gets an Explorer No. the first time a Season One plan becomes active 
 
 - Changing a plan's address or start date keeps the old value in `plan_changes`, shown on the plan and customer pages.
 - A start date with `start_date_confirmed_at` set can only be changed with `confirm_change: true`.
-- `start_date_source` records where the date came from: `shopify`, `purchaser_email`, `indy` or `default`.
+- `start_date_source` records where the date came from: `shopify`, `purchaser_email`, `purchaser_form` (the explorer form), `indy` or `default`.
 
 ### Renewals
 

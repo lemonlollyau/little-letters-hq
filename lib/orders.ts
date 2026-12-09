@@ -142,6 +142,7 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
   for (const line of o.lines) {
     const rule = matchProduct(line.title, line.sku);
     if (!rule) { unmapped.push(line.title); continue; }
+    if (rule.series === 'included') continue;
     if (rule.series === 'digital') { const child = propsToDetails(line.properties).child; for (let k = 0; k < line.quantity; k++) digital.push({ key: rule.key, title: line.title, ref: `${line.ref}:${k}`, child }); continue; }
     const det = propsToDetails(line.properties);
 

@@ -349,5 +349,46 @@ console.log('\nCRM features');
   check(bf.status === 200, `backfill ran (${bf.body.changes?.length ?? 0} change(s))`);
 }
 
+
+// ---- Buy first, details after checkout (10 Dec 2026) ----
+{
+  const pub = async (method, qs = '', data) => {
+    const res = await fetch(`${BASE}/api/public/explorer${qs}`, { method, headers: { 'content-type': 'application/json', origin: 'https://littlelettersclub.com.au' }, body: data ? JSON.stringify(data) : undefined });
+    return { status: res.status, body: await res.json(), cors: res.headers.get('access-control-allow-origin') };
+  };
+  const giftNoForm = order(71, `gran${stamp}@example.com`, ['June', 'Park'], [{ title: 'Annual Gift' }, { title: 'Under-the-Tree Christmas Package' }, { title: 'Christmas Gift Certificate' }], addr('June Park', '9 Pier St', 'Glenelg', 'SA', '5045'));
+  const hook = await webhook(giftNoForm);
+  check(hook.status === 200, 'gift order with no form answers accepted');
+  const info = await pub('GET', `?o=${giftNoForm.id}&e=${encodeURIComponent(giftNoForm.email)}`);
+  check(info.status === 200 && info.body.items?.length === 2 && info.body.items.every((i) => !i.has_explorer), `public form lists ${info.body.items?.length} items needing an explorer`);
+  check(info.cors === 'https://littlelettersclub.com.au', 'public form allows the shop origin');
+  check(!JSON.stringify(info.body).includes('Pier St'), 'public form returns no address');
+  const wrong = await pub('GET', `?o=${giftNoForm.id}&e=someone-else@example.com`);
+  check(wrong.status === 404, 'wrong email is refused');
+  const gift = info.body.items.find((i) => i.kind === 'gift');
+  const xmas = info.body.items.find((i) => i.kind === 'christmas');
+  check(gift?.needs_start === true, 'gift plan asks for a start date');
+  const noStart = await pub('POST', '', { o: giftNoForm.id, e: giftNoForm.email, plans: [{ plan_id: gift.plan_id, first_name: 'Rosie' }] });
+  check(noStart.status === 400, 'gift without a start date is refused');
+  const sent = await pub('POST', '', { o: giftNoForm.id, e: giftNoForm.email, plans: [
+    { plan_id: gift.plan_id, first_name: 'Rosie', age_band: '6-7', start: 'jan1', gift_from: 'Grandma June', gift_message: 'Happy adventuring!' },
+    { plan_id: xmas.plan_id, first_name: 'Rosie', age_band: '6-7', gift_from: 'Grandma June' },
+  ] });
+  check(sent.status === 200 && sent.body.plans.every((p) => p.status === 'active'), `form submit activates both plans (${sent.body.plans?.map((p) => p.status).join(', ')})`);
+  const o7 = await api(`/api/v1/orders/${encodeURIComponent(giftNoForm.name)}`);
+  const giftPlan = o7.body.plans?.find((p) => p.id === gift.plan_id);
+  check(giftPlan?.start_date?.slice(5, 10) === '01-01', `gift starts on 1 January (${giftPlan?.start_date})`);
+  check(o7.body.plans?.filter((p) => p.series_key === 'digital').every((p) => p.explorer_id), 'certificate linked to the explorer');
+  const again = await pub('POST', '', { o: giftNoForm.id, e: giftNoForm.email, plans: [{ plan_id: gift.plan_id, first_name: 'Someone', start: 'asap' }] });
+  check(again.status === 200 && again.body.plans[0].skipped === 'already received', 'form never overwrites details already given');
+
+  const monthlyKit = order(81, `mum${stamp}@example.com`, ['Lee', 'Tran'], [{ title: 'Monthly Explorer' }, { title: 'Explorer Starter Kit' }], addr('Lee Tran', '3 Gum Rd', 'Unley', 'SA', '5061'));
+  const h8 = await webhook(monthlyKit);
+  check(h8.status === 200 && !(h8.body.unmapped || []).length, 'Monthly + Starter Kit: kit recognised, nothing unmapped');
+  const reviewer = order(91, `rev${stamp}@example.com`, ['Kim', 'Ross'], [{ title: 'Reviewer Pack: Season One, Month 1', props: [{ name: "Child's first name", value: 'Milo' }] }], addr('Kim Ross', '5 Bay Rd', 'Hove', 'SA', '5048'));
+  const h9 = await webhook(reviewer);
+  check(h9.status === 200 && !(h9.body.unmapped || []).length, 'Reviewer Pack recognised');
+}
+
 console.log(fails ? `\n${fails} check(s) failed` : '\nAll checks passed');
 process.exit(fails ? 1 : 0);
