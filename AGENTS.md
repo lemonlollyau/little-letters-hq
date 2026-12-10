@@ -83,6 +83,15 @@ The shop sells first and asks for the child's details afterwards. The order conf
 - Gift plans must have a start date; memberships keep the order date unless "Postmarked 1 January" is chosen. The age band is optional.
 - Only pages on littlelettersclub.com.au, myshopify.com and shopifypreview.com may call it from a browser (CORS).
 
+## Chat with Pip (the shop's chat bubble)
+
+The shop's "Chat with Pip" bubble (theme section `llc-pip-chat`, in the footer group) posts the conversation to `POST /api/public/chat { messages: [{ role: 'user'|'assistant', content }] }` and gets `{ reply }` back (`lib/pip-chat.ts`, `app/api/public/chat/route.ts`). No login; same CORS rule as the explorer form.
+
+- Pip answers with Claude (`ANTHROPIC_API_KEY`, model `PIP_CHAT_MODEL`, default `claude-haiku-5-5`) from the `FACTS` block in `lib/pip-chat.ts` only. **When prices, dates or policies change on the site, change `FACTS` too.**
+- Pip never asks for personal details, can't see or change orders, and sends anything order-specific to pip@littlelettersclub.com.au. No story spoilers.
+- Nothing is stored: no transcripts, no IP addresses (the rate limit keeps a short-lived hash in memory: 30 messages per 10 minutes per visitor).
+- Without `ANTHROPIC_API_KEY` (or if Claude is unreachable) the reply is a friendly "email Pip" message with `offline: true`.
+
 ## Business rules
 
 ### Products → plans (`lib/products.ts`)

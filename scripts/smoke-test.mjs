@@ -390,5 +390,22 @@ console.log('\nCRM features');
   check(h9.status === 200 && !(h9.body.unmapped || []).length, 'Reviewer Pack recognised');
 }
 
+// ---- Chat with Pip (public, no login) ----
+{
+  const chat = async (data, origin = 'https://littlelettersclub.com.au') => {
+    const res = await fetch(`${BASE}/api/public/chat`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify(data) });
+    return { status: res.status, body: await res.json(), headers: res.headers };
+  };
+  const empty = await chat({ messages: [] });
+  check(empty.status === 400, 'chat: an empty conversation is refused');
+  const ask = await chat({ messages: [{ role: 'user', content: 'What ages is it for?' }] });
+  check(ask.status === 200 && typeof ask.body.reply === 'string' && ask.body.reply.length > 0, `chat: Pip answers${ask.body.offline ? ' (offline reply, no ANTHROPIC_API_KEY)' : ''}`);
+  check(ask.headers.get('access-control-allow-origin') === 'https://littlelettersclub.com.au', 'chat: the shop is allowed to call it');
+  const other = await chat({ messages: [{ role: 'user', content: 'hi' }] }, 'https://example.com');
+  check(!other.headers.get('access-control-allow-origin'), 'chat: other sites are not allowed');
+  const lastIsPip = await chat({ messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'Hello!' }] });
+  check(lastIsPip.status === 400, 'chat: a conversation must end with a question');
+}
+
 console.log(fails ? `\n${fails} check(s) failed` : '\nAll checks passed');
 process.exit(fails ? 1 : 0);
