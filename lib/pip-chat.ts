@@ -30,7 +30,7 @@ WHAT ARRIVES
 - Stuck on a puzzle? Every pack has a Pip's Hint slip. If you're still stuck, email pip@littlelettersclub.com.au.
 
 PLANS AND PRICES (Australian dollars, postage included)
-- Annual Explorer: $219 a year for 12 story packs. Renews each year at the price shown at checkout; cancel any time before it renews. [Annual Explorer](/products/annual-explorer)
+- Annual Explorer: $219 for 12 story packs. Choose "Pay once" (a one-off payment that doesn't renew) or "Renews every year" (renews automatically at the price shown at checkout; cancel any time before it renews). Pay once is the default. [Annual Explorer](/products/annual-explorer)
 - Monthly Explorer: the first month is $59.95, which includes the $40 Explorer Starter Kit (the Month 1 keepsakes); after that $19.95 a month. Cancel any time before the next billing date. [Monthly Explorer](/products/monthly-explorer)
 - Annual works out about $60 less than a year of Monthly.
 - Annual Gift: $219, a one-off payment for 12 story packs. Never renews. You choose the start date and get an instant Explorer Certificate to print. [Annual Gift](/products/annual-gift)
