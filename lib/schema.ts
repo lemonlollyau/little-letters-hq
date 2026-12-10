@@ -256,4 +256,15 @@ alter table explorers add column if not exists track text
     name: 'backfill existing records (properties, children on certificates, age bands, renewal defaults)',
     run: backfill,
   },
+  {
+    id: 5,
+    name: 'certificates made in HQ (story choice, generated files) and private voice-message links',
+    sql: `
+alter table plans add column if not exists certificate_story text;
+alter table plans add column if not exists certificate_for_plan_id int;
+alter table plans add column if not exists voice_token text;
+create unique index if not exists plans_voice_token_key on plans (voice_token) where voice_token is not null;
+alter table plan_files add column if not exists generated boolean not null default false
+`,
+  },
 ];

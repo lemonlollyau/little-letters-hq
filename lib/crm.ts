@@ -1,4 +1,6 @@
 import { one, q } from './db';
+import { certificateInfo } from './certificates';
+import { voiceInfo } from './voice';
 import { HttpError, missingForPlan } from './plans';
 import { getPack, todayAdelaide } from './packs';
 import { productLabel } from './products';
@@ -70,13 +72,17 @@ export async function getPlan(id: number) {
   if (!p) throw new HttpError(404, `Plan ${id} not found`);
   const [shipments, files, history, questions, communications] = await Promise.all([
     q(`select * from shipments where plan_id = $1 order by due_date, kind`, [id]),
-    q(`select id, kind, file_name, content_type, size_bytes, actor, created_at from plan_files where plan_id = $1 order by id desc`, [id]),
+    q(`select id, kind, file_name, content_type, size_bytes, actor, generated, created_at from plan_files where plan_id = $1 order by id desc`, [id]),
     q(`select * from plan_changes where plan_id = $1 order by created_at desc`, [id]),
     q(`select * from questions where plan_id = $1 order by (status = 'resolved'), created_at desc`, [id]),
     q(`select id, direction, status, subject, summary, occurred_at, inbox, gmail_thread_id from communications where plan_id = $1 order by coalesce(occurred_at, created_at) desc`, [id]),
   ]);
+  const certificate = p.product_key === 'certificate' ? await certificateInfo(id).catch(() => null) : null;
+  const voice = p.product_key === 'voice-message' || p.voice_message ? await voiceInfo(id).catch(() => null) : null;
   return {
     ...decoratePlan(p),
+    certificate,
+    voice,
     shipments: shipments.map((s) => ({ ...s, pack_title: getPack(s.pack_key)?.title ?? s.pack_key, content_ready: !!getPack(s.pack_key)?.ready })),
     files: files.map((f) => ({ ...f, url: `/api/v1/plans/${id}/files/${f.id}` })),
     address_history: history.filter((h) => h.kind === 'address'),

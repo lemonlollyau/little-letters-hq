@@ -41,6 +41,9 @@ Everything Indy can do in the HQ screens, an agent can do through the API.
 | Queue a draft for Indy / record approve or skip | `POST /api/v1/drafts`, `PATCH /api/v1/drafts/{id}` |
 | Needs Indy list | `GET /api/v1/questions?open=1`, `POST`, `PATCH /api/v1/questions/{id}` |
 | Certificate or voice file | `POST /api/v1/plans/{id}/files` (multipart), then `PATCH /api/v1/plans/{id} {"status":"sent"}` |
+| Make (or remake) a gift certificate | `POST /api/v1/plans/{id}/certificate { story? }`; preview with `GET` (PDF) or `GET …?info=1` |
+| Make every certificate that's ready | `POST /api/v1/certificates/generate` |
+| Pip's voice-message script and private link | `GET /api/v1/plans/{id}/voice` |
 | Exact customer lookup by email | `GET /api/v1/customers?email=` |
 | Child's age, band, track, spelling | `PATCH /api/v1/explorers/{id}` |
 | Posting calendar (cut-offs) | `GET`/`PATCH /api/v1/settings/cutoffs` |
@@ -153,6 +156,23 @@ Everything that goes in a Month 1 envelope prints from the run page.
 
 Each child gets an Explorer No. the first time a Season One plan becomes active (001, 002…). Numbers 001–100 are the founding members. The number is printed on the Month 1 letter, membership card and passport.
 
+### Gift certificates (`lib/certificates.ts`)
+
+HQ makes the gift certificate itself, as an A4 PDF in Indy's design: cream page, gold double frame, logo, "Official Explorer Certificate", the child's name, Pip's note, the start date, Pip's sign-off and the scene of Pip sending letters along the bottom (`public/brand/certificate-scene.jpg`).
+
+- **When:** a certificate plan (the free Christmas Gift Certificate) is made automatically as soon as it has a child and a start date: after the explorer form, `POST /api/v1/orders/{n}/explorer` or any other personalisation. It's attached to the plan (`plan_files.generated = true`) and the plan moves to `file_ready`. Making it again replaces HQ's earlier file; files Indy uploaded are kept.
+- **Story:** `certificate_story` on the plan (`season-1` or `lantern-point`) wins. Left empty, it follows the membership on the order: The Lost Letter of Lantern Point gets the Lantern Point wording, every other membership gets Season One. Indy can change it on the plan page.
+- **Words:** Season One follows the story bible (Finch "was following a trail of clues to a hidden island"; he only sails in Month 11). Lantern Point never says who the 1926 letter is for (that's the Letter 6 surprise). The line under the welcome names the plan (12-Month Gift, 3-Month Gift…), plus "With love from {gift_from}" when there is one. Long names and gift lines shrink to fit above the picture.
+- **Fonts:** Cormorant 700/600, Lora 400/600/italic, Parisienne, all in `public/fonts`. Cormorant is embedded whole because pdf-lib loses its letters when it subsets it. Ligatures are off so "Official" spaces correctly.
+- Preview any plan's certificate at `/api/v1/plans/{id}/certificate` (add `?story=lantern-point` to compare).
+
+### Pip's voice message (`lib/voice.ts`)
+
+The $5 add-on is a personalised message of about 90 seconds in Pip's voice.
+- `GET /api/v1/plans/{id}/voice` (and the plan page) gives the script for that child (Season One or Lantern Point, with a Merry Christmas line on Christmas orders) and the Artlist settings that match Pip's voice on the website: voice **Curiosity**, model **Eleven v3**, English, **British** accent; the Phone Call effect is optional.
+- Upload the MP3 to the plan (`POST /api/v1/plans/{id}/files`, kind `voice`). HQ gives the plan a private token and sets `voice_url` to `https://<HQ>/pip/<token>`: a small Pip page with the player (no login, only the child's first name shown). If the voice is its own to-do on an order with a Christmas Pack, the pack's `voice_url` points there too, so the invitation QR works. A `voice_url` Indy typed in by hand is never overwritten.
+- The audio itself is served from `/api/public/voice/<token>` (Range requests supported, so iPhones play it).
+
 ### Statuses
 
 - **Plan:** `awaiting_details` → `active` → `complete`. A plan can also be `paused` or `cancelled`.
@@ -214,7 +234,7 @@ lib/orders.ts        Order intake and personalisation
 lib/plans.ts         Plan updates, activation, scheduling
 lib/runs.ts          Print runs, pick lists, posting, Klaviyo "Pack Posted"
 lib/schema.ts        Database tables as numbered migrations (run automatically)
-public/brand/        Crest, Pip, lighthouse, seals, decoder laser SVG + printable decoder PDF
+public/brand/        Crest, Pip, lighthouse, seals, decoder laser SVG + printable decoder PDF, certificate scene
 public/fonts/        Lora, Cormorant, Caveat, Parisienne, Special Elite (all OFL / Apache)
 scripts/smoke-test.mjs  End-to-end test: run it after any change
 ```

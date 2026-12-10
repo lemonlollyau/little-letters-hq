@@ -10,6 +10,7 @@
 import { one, q } from './db';
 import { logActivity } from './activity';
 import { personaliseOrder } from './orders';
+import { autoCertificatesForOrder } from './certificates';
 import { productLabel } from './products';
 import { HttpError, missingForPlan } from './plans';
 import { startFromAnswer, toIsoDate } from './props';
@@ -124,6 +125,7 @@ export async function submitExplorerForm(input: any) {
   // Certificates and voice messages on the same order are for the first explorer named.
   if (firstExplorerId) {
     await q(`update plans set explorer_id = $2, updated_at = now() where order_id = $1 and series_key = 'digital' and explorer_id is null`, [order.id, firstExplorerId]);
+    await autoCertificatesForOrder(order.id, 'purchaser-form');
   }
 
   const after = await q(`select * from plans where order_id = $1 and series_key <> 'digital' order by id`, [order.id]);

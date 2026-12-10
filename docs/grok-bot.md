@@ -64,14 +64,15 @@ HQ is the CRM, and the source of truth for what we know about each purchaser and
 
 ## Certificates and voice messages
 
-1. Indy makes the certificate PDF and uploads it on the plan in HQ, under **Certificates and voice messages** on Today.
+1. **Certificates are made by HQ.** As soon as a certificate plan has its child's name and a start date (from the explorer form, or from your `POST /api/v1/orders/{n}/explorer`), HQ makes the PDF and attaches it; the plan moves to `file_ready`. The story follows the order (The Lost Letter of Lantern Point, or Season One for every other membership); Indy can change it on the plan. If one is still `to_do`, `GET /api/v1/plans/{id}/certificate?info=1` says what's missing, and `POST /api/v1/plans/{id}/certificate` makes it once the details are in.
 2. Download it to attach to your email with `GET /api/v1/plans/{id}/files`, then the file's `url` (send your Bearer key).
-3. After Indy approves and you send the email, mark the plan sent:
+3. **Voice messages.** `GET /api/v1/plans/{id}/voice` gives Pip's 90-second script for that child and the Artlist settings (voice Curiosity, Eleven v3, British accent). Indy records it and uploads the MP3 to the plan. HQ then gives it a private link (`public_url`, `https://…/pip/<token>`), which is what the Christmas invitation's QR code uses. Send that link in your email instead of attaching the MP3.
+4. After Indy approves and you send the email, mark the plan sent:
    ```http
    PATCH /api/v1/plans/{id}  { "status": "sent", "sent_communication_id": <communication id> }
    ```
    HQ refuses `sent` or `done` unless the plan has a file or a `sent_communication_id`.
-4. If a certificate went out before HQ had the file (Josie's, 4 Dec): log that email first, then mark it sent with its `sent_communication_id`.
+5. If a certificate went out before HQ had the file (Josie's, 4 Dec): log that email first, then mark it sent with its `sent_communication_id`.
 
 ## When a new paid order arrives
 

@@ -1,4 +1,5 @@
 import { one, q } from './db';
+import { autoCertificatesForOrder } from './certificates';
 import { logActivity } from './activity';
 import { matchProduct, productLabel } from './products';
 import { findOrCreateExplorer, HttpError, missingForPlan, refreshPlanStatus, updatePlan, type ExplorerInput, type PlanPatch } from './plans';
@@ -138,6 +139,7 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
   const renewals: number[] = [];
   const unmapped: string[] = [];
   const digital: { key: string; title: string; ref: string; child?: string }[] = [];
+  const giftMemberships: number[] = []; // gift story plans: each one comes with a printable certificate
 
   for (const line of o.lines) {
     const rule = matchProduct(line.title, line.sku);
@@ -180,6 +182,7 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
          startSource, renews ? 'yes' : 'no', renews ? 'shopify_subscription' : 'none'],
       ))!;
       created.push(plan.id);
+      if ((rule.gift || !!det.from) && (rule.series === 'season-1' || rule.series === 'lantern-point') && rule.key !== 'reviewer-pack') giftMemberships.push(plan.id);
       if (det.child) {
         const band = parseAgeBand(det.ageBandRaw);
         const ex = await findOrCreateExplorer(cust.id, { first_name: det.child, age: det.age ? Number(det.age) || null : null, age_band: band.age_band, track: band.track }, actor);
@@ -205,8 +208,24 @@ export async function ingestOrder(o: NormOrder, actor = 'shopify'): Promise<Inge
     created.push(plan.id);
   }
 
+  // Every gift comes with a printable certificate (the shop promises it). If the order didn't
+  // include the free Christmas Gift Certificate line for each gift, add a certificate to-do tied to
+  // that gift, so HQ makes it once the child and start date are known.
+  const certLines = digital.filter((d) => d.key === 'certificate').length;
+  for (const giftId of giftMemberships.slice(certLines)) {
+    const g = (await one(`select explorer_id from plans where id = $1`, [giftId]))!;
+    const cert = (await one(
+      `insert into plans (order_id, customer_id, product_key, series_key, line_ref, status, is_gift, explorer_id, certificate_for_plan_id, auto_renew, renewal_policy, notes)
+       values ($1,$2,'certificate','digital',$3,'to_do',true,$4,$5,'no','none','Added by HQ: every gift includes a printable certificate.') returning id`,
+      [order.id, cust.id, `${o.shopify_order_id ?? o.order_number}:gift-certificate:${giftId}`, g.explorer_id ?? null, giftId],
+    ))!;
+    created.push(cert.id);
+  }
+
   if (unmapped.length) await q(`update orders set unmapped_items = $2 where id = $1`, [order.id, JSON.stringify(unmapped)]);
   for (const id of created) await refreshPlanStatus(id, actor);
+  // Product-page answers can already give the child and start date: make those certificates now.
+  await autoCertificatesForOrder(order.id, actor);
 
   const summary = o.lines.map((l) => `${l.quantity > 1 ? l.quantity + ' × ' : ''}${matchProduct(l.title, l.sku) ? productLabel(matchProduct(l.title, l.sku)!.key) : l.title}`).join(', ');
   await logActivity({ type: 'order.received', message: `Order ${o.order_number} received: ${summary}${unmapped.length ? ` (not recognised: ${unmapped.join(', ')})` : ''}`, customer_id: cust.id, order_id: order.id, actor, data: { source: o.source } });
@@ -273,5 +292,7 @@ export async function personaliseOrder(orderRef: string, input: PersonaliseInput
     const updated = await updatePlan(p.id, patch, ex, actor);
     out.push({ plan_id: p.id, product: p.product_key, status: updated?.status, missing: missingForPlan(updated) });
   }
+  // A certificate on this order can be made as soon as its child and start date are known.
+  await autoCertificatesForOrder(order.id, actor);
   return { order_number: order.order_number, plans: out };
 }

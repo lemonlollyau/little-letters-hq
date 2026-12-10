@@ -90,7 +90,7 @@ for (const o of [grandma, parent, xmasOnly, annual]) {
   const p1 = (await api(`/api/v1/orders/${encodeURIComponent(j1.name)}`)).body.plans;
   const ae = p1.find((p) => p.product_key === 'annual-explorer');
   check(ae?.child === 'Lily' && ae?.start_date === '2027-01-01' && ae?.status === 'active' && ae?.age_band === '8-10' && ae?.track === 'solo-adventurer', `"Postmarked 1 January" -> start ${ae?.start_date}, child ${ae?.child}, ${ae?.status}`);
-  check(p1.some((p) => p.product_key === 'certificate' && p.child === 'Lily' && p.status === 'to_do'), 'certificate becomes a to-do with the child name');
+  check(p1.some((p) => p.product_key === 'certificate' && p.child === 'Lily' && p.status === 'file_ready'), 'certificate with the child and start date known is made straight away (file_ready)');
   const p2 = (await api(`/api/v1/orders/${encodeURIComponent(j2.name)}`)).body.plans[0];
   check(p2.start_date === '2026-11-24' && p2.status === 'active', `"As soon as possible" -> start ${p2.start_date} (order date)`);
   const p3 = (await api(`/api/v1/orders/${encodeURIComponent(j3.name)}`)).body.plans;
@@ -101,7 +101,8 @@ for (const o of [grandma, parent, xmasOnly, annual]) {
 
 // 4. Grok bot personalises
 const g = await api(`/api/v1/orders/${encodeURIComponent(grandma.name)}`);
-check(g.status === 200 && g.body.plans.length === 2 && g.body.plans.some((p) => p.product_key === 'christmas-package' && p.voice_message), `order ${grandma.name}: Annual Gift + Christmas Pack, voice add-on attached to the Christmas Pack`);
+check(g.status === 200 && g.body.plans.filter((p) => p.series_key !== 'digital').length === 2 && g.body.plans.some((p) => p.product_key === 'christmas-package' && p.voice_message), `order ${grandma.name}: Annual Gift + Christmas Pack, voice add-on attached to the Christmas Pack`);
+check(g.body.plans.some((p) => p.product_key === 'certificate' && p.status === 'to_do'), 'a gift without the certificate line still gets a certificate to-do');
 {
   const r = await api(`/api/v1/orders/${encodeURIComponent(grandma.name)}/explorer`, { method: 'POST', body: JSON.stringify({ explorer: { first_name: 'Charlie', age: 7 }, start_date: '2026-12-07', is_gift: true, gift_from: 'Nana and Pop', voice_url: 'https://littlelettersclub.com.au/pip/charlie', ship_to: { name: 'Charlie Hughes', address1: '12 Shell Street', suburb: 'Glenelg', state: 'SA', postcode: '5045' } }) });
   check(r.status === 200 && r.body.plans.every((p) => p.status === 'active'), `Grok bot personalised ${grandma.name}: ${JSON.stringify(r.body.plans?.map((p) => p.status))}`);
@@ -120,6 +121,42 @@ check(g.status === 200 && g.body.plans.length === 2 && g.body.plans.some((p) => 
 {
   const r = await api(`/api/v1/orders/T000000/explorer`, { method: 'POST', body: JSON.stringify({ explorer: { first_name: 'X' } }) });
   check(r.status === 404, 'unknown order gives 404 with a clear message');
+}
+
+// 4b. Certificates made in HQ, and Pip's voice message
+{
+  const o = (await api(`/api/v1/orders/${encodeURIComponent(grandma.name)}`)).body;
+  const cert = o.plans.find((p) => p.product_key === 'certificate');
+  const info = (await api(`/api/v1/plans/${cert.id}/certificate?info=1`)).body;
+  check(info.name === 'Charlie' && info.story === 'season-1' && info.start_date === '2026-12-07' && info.gift_from === 'Nana and Pop' && info.missing.length === 0, `certificate details: ${info.name}, ${info.story}, ${info.start_date}, from ${info.gift_from}`);
+  const plan = (await api(`/api/v1/plans/${cert.id}`)).body;
+  check(plan.status === 'file_ready' && plan.files.filter((f) => f.generated).length === 1, `gift certificate made automatically after personalising (${plan.status}, ${plan.files.length} file)`);
+  const pdf = await fetch(`${BASE}/api/v1/plans/${cert.id}/certificate`, { headers: { authorization: `Bearer ${KEY}` } });
+  const bytes = new Uint8Array(await pdf.arrayBuffer());
+  check(pdf.status === 200 && pdf.headers.get('content-type') === 'application/pdf' && new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-' && bytes.length < 4 * 1024 * 1024, `certificate preview is a PDF (${Math.round(bytes.length / 1024)} KB)`);
+  const lp = await api(`/api/v1/plans/${cert.id}/certificate`, { method: 'POST', body: JSON.stringify({ story: 'lantern-point' }) });
+  const after = (await api(`/api/v1/plans/${cert.id}`)).body;
+  check(lp.status === 200 && lp.body.file_name.includes('Lantern-Point') && after.certificate_story === 'lantern-point' && after.files.filter((f) => f.generated).length === 1, 'remade as Lantern Point: story saved, old HQ file replaced');
+  const xmas = o.plans.find((p) => p.product_key === 'christmas-package');
+  const v = (await api(`/api/v1/plans/${xmas.id}/voice`)).body;
+  check(v.script?.includes('Charlie') && v.festive && v.words >= 200 && v.words <= 260 && v.voice.voice === 'Curiosity' && v.voice.accent === 'British', `voice script for Charlie: ${v.words} words, about ${v.est_seconds}s`);
+  const fd = new FormData();
+  fd.append('file', new Blob([new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])], { type: 'audio/mpeg' }), 'Charlie-Pip.mp3');
+  fd.append('kind', 'voice');
+  const up = await fetch(`${BASE}/api/v1/plans/${xmas.id}/files`, { method: 'POST', body: fd, headers: { authorization: `Bearer ${KEY}`, 'x-actor': 'smoke-test' } });
+  check(up.status === 200, 'voice MP3 uploaded to the Christmas Pack');
+  const v2 = (await api(`/api/v1/plans/${xmas.id}/voice`)).body;
+  check(!!v2.public_url && v2.voice_url === 'https://littlelettersclub.com.au/pip/charlie', 'voice gets a private link; a link typed in by hand is kept');
+  const token = v2.public_url.split('/pip/')[1];
+  const page = await fetch(`${BASE}/pip/${token}`);
+  const html = await page.text();
+  check(page.status === 200 && html.includes('A message from Pip') && html.includes('for Charlie') && !html.includes('Hughes'), 'voice page opens without a login and shows only the first name');
+  const part = await fetch(`${BASE}/api/public/voice/${token}`, { headers: { range: 'bytes=0-3' } });
+  check(part.status === 206 && part.headers.get('content-range') === 'bytes 0-3/20', 'voice audio supports Range requests (iPhone)');
+  const nope = await fetch(`${BASE}/pip/not-a-real-token-123`);
+  check(nope.status === 404, 'a wrong voice link is a 404');
+  const batch = await api('/api/v1/certificates/generate', { method: 'POST', body: '{}' });
+  check(batch.status === 200 && Array.isArray(batch.body.generated) && Array.isArray(batch.body.skipped), `batch: ${batch.body.generated?.length} made, ${batch.body.skipped?.length} skipped`);
 }
 
 // 5. Summary + queue
@@ -270,6 +307,9 @@ console.log('\nCRM features');
   // files and digital sent state
   const lilyOrder = (await api(`/api/v1/orders/${encodeURIComponent('#T' + stamp + '6')}`)).body;
   const cert = lilyOrder.plans.find((p) => p.product_key === 'certificate');
+  // HQ made this certificate at import; take its file off to test the upload path by hand.
+  for (const f of (await api(`/api/v1/plans/${cert.id}`)).body.files) await api(`/api/v1/plans/${cert.id}/files/${f.id}`, { method: 'DELETE' });
+  check((await api(`/api/v1/plans/${cert.id}`)).body.status === 'to_do', 'removing the only file puts the certificate back to to-do');
   const noFile = await api(`/api/v1/plans/${cert.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'sent' }) });
   check(noFile.status === 409, 'certificate cannot be marked sent without a file');
   const fd = new FormData();

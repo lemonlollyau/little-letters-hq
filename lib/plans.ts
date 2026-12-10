@@ -7,6 +7,7 @@ export const PLAN_FIELDS = [
   'is_gift', 'gift_from', 'gift_message', 'start_date', 'packs_total', 'letter_ending', 'voice_message', 'voice_url',
   'ship_to_name', 'address1', 'address2', 'suburb', 'state', 'postcode', 'country', 'notes', 'status',
   'start_date_source', 'auto_renew', 'renewal_policy', 'shopify_subscription_id', 'renews_at', 'renewal_of_plan_id', 'sent_communication_id',
+  'certificate_story',
 ] as const;
 
 export const PLAN_STATUSES = ['awaiting_details', 'active', 'paused', 'complete', 'cancelled', 'to_do', 'file_ready', 'sent', 'done'];
@@ -123,6 +124,7 @@ export async function updatePlan(planId: number, patch: PlanPatch, explorer: Exp
     if ((f === 'start_date' || f === 'renews_at') && v && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) throw new HttpError(400, `${f} must be YYYY-MM-DD`);
     if (f === 'status' && v && !PLAN_STATUSES.includes(String(v))) throw new HttpError(400, `Unknown status. Use one of: ${PLAN_STATUSES.join(', ')}`);
     if (f === 'auto_renew' && v && !['yes', 'no', 'unknown'].includes(String(v))) throw new HttpError(400, 'auto_renew must be yes, no or unknown');
+    if (f === 'certificate_story' && v && !['season-1', 'lantern-point'].includes(String(v))) throw new HttpError(400, 'certificate_story must be season-1 or lantern-point (or empty for automatic)');
     if (f === 'start_date_source' && v && !['shopify', 'purchaser_email', 'purchaser_form', 'indy', 'default'].includes(String(v))) throw new HttpError(400, 'start_date_source must be shopify, purchaser_email, purchaser_form, indy or default');
     next[f] = v;
   }

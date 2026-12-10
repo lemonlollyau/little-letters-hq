@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ApiButton from '@/components/ApiButton';
 import { summary, recentActivity, listPlans } from '@/lib/crm';
 import { listQuestions } from '@/lib/questions';
 import { listCommunications } from '@/lib/comms';
@@ -72,6 +73,9 @@ export default async function Today() {
       {digital.length > 0 && (
         <div className="panel" id="digital">
           <h3>Certificates and voice messages to send</h3>
+          {digital.some((p) => p.product_key === 'certificate' && p.status === 'to_do' && !p.file_count) && (
+            <p className="small">Certificates are made automatically once the child's name and start date are in. <ApiButton url="/api/v1/certificates/generate" payload={{}} label="Make any that are ready now" className="btn small light" done="Done" /></p>
+          )}
           <table><thead><tr><th>What</th><th>Child</th><th>Purchaser</th><th>Status</th><th></th></tr></thead><tbody>
             {digital.map((p) => (
               <tr key={p.id}><td>{p.product_label}</td><td>{p.child ?? '—'}</td><td>{[p.buyer_first, p.buyer_last].filter(Boolean).join(' ')} <span className="muted small">{p.order_number}</span></td><td><Pill s={p.status} />{p.file_count > 0 && <span className="small muted"> · {p.file_count} file</span>}</td><td><Link href={`/plans/${p.id}`}>Open</Link></td></tr>

@@ -1,6 +1,7 @@
 import { one, q } from './db';
 import { logActivity } from './activity';
 import { HttpError } from './plans';
+import { linkVoiceFile } from './voice';
 
 // Files on a plan (P1.3): certificate PDFs and voice-message audio. Stored in Postgres as
 // base64 so no extra storage service is needed. Vercel limits an upload to about 4.5 MB.
@@ -22,6 +23,8 @@ export async function addPlanFile(planId: number, file: File, kind: string | nul
     [planId, k, file.name.replace(/[^\p{L}\p{N} ._()-]+/gu, '-').slice(0, 150), type, file.size, data, actor],
   ))!;
   if (plan.series_key === 'digital' && plan.status === 'to_do') await q(`update plans set status = 'file_ready', updated_at = now() where id = $1`, [planId]);
+  // A voice recording gets a private link (/pip/<token>) that the invitation QR and emails use.
+  if (k === 'voice') await linkVoiceFile(planId);
   await logActivity({ type: 'file.added', message: `${k === 'voice' ? 'Voice file' : 'File'} ${row.file_name} added to plan #${planId}`, customer_id: plan.customer_id, plan_id: planId, actor });
   const fresh = await one(`select status from plans where id = $1`, [planId]);
   return { ...row, url: `/api/v1/plans/${planId}/files/${row.id}`, status: fresh?.status };
