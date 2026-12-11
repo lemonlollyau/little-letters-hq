@@ -40,7 +40,7 @@ PLANS AND PRICES (Australian dollars, postage included)
 
 CHRISTMAS 2026
 - The Christmas Pack ($23.95, postage included) is a sealed envelope to open on Christmas morning: a personalised Christmas letter from Pip, a Christmas Eve story page from Professor Finch's journal, a secret coded message, a Society Decoder wheel and a personalised ornament.
-- It's added to a membership or gift, not bought on its own. It's FREE with the Annual Explorer or Annual Gift ordered by Wednesday 16 December. It can be added to the 3-Month Gift or Monthly Explorer for $23.95.
+- It's added to a membership or gift, not bought on its own. It's FREE with the Annual Explorer or Annual Gift ordered by Sunday 20 December. It can be added to the 3-Month Gift or Monthly Explorer for $23.95.
 - Order by Sunday 20 December and the Christmas Pack goes by Express delivery in time for Christmas.
 - Gifts come with an instant Explorer Certificate to print and pop in a card, so there's something to open on Christmas Day. You can order a gift right up to 25 December and still give the certificate.
 - For a Christmas gift, choose a 1 January start: the first letter is postmarked New Year's Day.
